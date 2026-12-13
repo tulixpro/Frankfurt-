@@ -15,9 +15,26 @@ select,input,button{background:#15243a;color:#fff;border:1px solid #547092;borde
 button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.actions{display:flex;gap:8px;flex-wrap:wrap}
 #help{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 20px);text-align:center;white-space:normal}
 #photoPanel{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));padding:14px;background:#07101df2;border:1px solid #39baff88;border-radius:14px;z-index:8;display:none;box-shadow:0 12px 45px #000b}#photoPanel .actions{justify-content:center}#photoPanel .field{margin:8px 0}body.photo-mode #hud,body.photo-mode #right,body.photo-mode #help{display:none!important}#photoHint{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:none;z-index:8;background:#07101ddd;padding:8px 12px;border-radius:8px;color:#d9eaff;white-space:nowrap}body.photo-mode #photoHint{display:block}#toast{position:fixed;bottom:62px;left:50%;transform:translateX(-50%);background:#07101ddd;padding:9px 14px;border-radius:9px;opacity:0;transition:opacity .2s}
+
+#splash{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#173b5b 0%,#091522 38%,#02050b 78%);transition:opacity .8s ease,visibility .8s ease}
+#splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+#splash:before,#splash:after{content:'';position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#36c7ff,transparent);box-shadow:0 0 24px #23baff;animation:splashScan 2.4s ease-in-out infinite}
+#splash:before{top:22%}#splash:after{bottom:22%;animation-delay:1.2s}
+.splash-inner{text-align:center;padding:24px;animation:splashIn 1s ease both}
+.splash-studio{font-size:clamp(13px,2vw,18px);font-weight:800;letter-spacing:.42em;color:#9bbbd4;text-transform:uppercase}
+.splash-title{margin:18px 0 10px;font-size:clamp(42px,10vw,94px);font-weight:1000;font-style:italic;letter-spacing:.04em;line-height:.95;color:#f2f8ff;text-shadow:0 0 12px #42caff,0 0 42px #168bdb;}
+.splash-sub{font-size:12px;letter-spacing:.35em;color:#4ecbff;text-transform:uppercase}
+.splash-loader{width:min(270px,65vw);height:3px;margin:34px auto 12px;background:#24374a;overflow:hidden}
+.splash-loader span{display:block;width:40%;height:100%;background:#48d2ff;box-shadow:0 0 15px #48d2ff;animation:splashLoad 1.8s ease-in-out infinite}
+.splash-loading{font-size:10px;letter-spacing:.28em;color:#91a9bd;text-transform:uppercase}
+@keyframes splashLoad{from{transform:translateX(-110%)}to{transform:translateX(360%)}}
+@keyframes splashScan{0%,100%{opacity:.15;transform:scaleX(.45)}50%{opacity:.9;transform:scaleX(1)}}
+@keyframes splashIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#splash:before,#splash:after,.splash-inner,.splash-loader span{animation:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-label="Snipz Studios present"><div class="splash-inner"><div class="splash-studio">Snipz Studios present</div><div class="splash-title">FRANKFURT<br>LIFE</div><div class="splash-sub">Night Run · Drift City</div><div class="splash-loader"><span></span></div><div class="splash-loading">Loading game</div></div></div>
 <div id="hud">
  <div class="panel"><div class="muted">FRANKFURT LIFE // NIGHT RUN</div><div class="big" id="speed">0 km/h</div><div id="gear">SUPRA RTR-STYLE · STREET CLASS</div></div>
  <div class="panel"><div class="muted">DRIFT SCORE</div><div class="big" id="score">0</div><div class="muted" id="combo">Starte einen Drift …</div><div class="muted" id="driftReadout">DRIFTWINKEL 0° · x1.0</div></div>
@@ -418,6 +435,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
  else{cockpit.visible=false;camera.position.lerp(new THREE.Vector3(player.x+Math.sin(player.yaw)*-10,6.2+driftShake,player.z+Math.cos(player.yaw)*-12),.10);camera.lookAt(player.x,1,player.z+2)}
  $('speed').textContent=Math.round(Math.abs(player.speed)*3.6)+' km/h';$('score').textContent=Math.floor(total).toLocaleString('de-DE');renderer.render(scene,camera)}
 player.under.visible=true;animate(performance.now());
+setTimeout(()=>{$("splash")?.classList.add("hide")},2600);
 })();
 </script>
 </body></html>
