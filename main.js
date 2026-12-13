@@ -7,6 +7,7 @@ const root = __dirname;
 const INSTALL_GAME_URL = 'https://github.com/tulixpro/Frankfurt-/actions';
 const GAME_EXE_NAME = 'Frankfurt Life Game.exe';
 let server;
+const gameLocationFile = () => path.join(app.getPath('userData'), 'game-location.json');
 
 function startLocalServer() {
   return new Promise((resolve, reject) => {
@@ -45,16 +46,28 @@ ipcMain.handle('snipz:install-game', async (event) => {
 
 ipcMain.handle('snipz:play-game', async (event) => {
   if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
-  const selected = await dialog.showOpenDialog({
-    title: 'Frankfurt Life auswählen',
-    buttonLabel: 'Spiel starten',
-    properties: ['openFile'],
-    filters: [{ name: 'Frankfurt Life Game', extensions: ['exe'] }]
-  });
-  if (selected.canceled || !selected.filePaths[0]) return false;
-  const gamePath = selected.filePaths[0];
-  if (path.basename(gamePath).toLowerCase() !== GAME_EXE_NAME.toLowerCase() || !fs.existsSync(gamePath)) {
-    throw new Error('Bitte die installierte Datei "' + GAME_EXE_NAME + '" auswählen.');
+  let gamePath = '';
+  try {
+    const saved = JSON.parse(await fs.promises.readFile(gameLocationFile(), 'utf8'));
+    if (typeof saved.path === 'string' && path.basename(saved.path).toLowerCase() === GAME_EXE_NAME.toLowerCase() && fs.existsSync(saved.path)) {
+      gamePath = saved.path;
+    }
+  } catch {}
+
+  if (!gamePath) {
+    const selected = await dialog.showOpenDialog({
+      title: 'Frankfurt Life auswählen',
+      buttonLabel: 'Spiel starten',
+      properties: ['openFile'],
+      filters: [{ name: 'Frankfurt Life Game', extensions: ['exe'] }]
+    });
+    if (selected.canceled || !selected.filePaths[0]) return false;
+    gamePath = selected.filePaths[0];
+    if (path.basename(gamePath).toLowerCase() !== GAME_EXE_NAME.toLowerCase() || !fs.existsSync(gamePath)) {
+      throw new Error('Bitte die installierte Datei "' + GAME_EXE_NAME + '" auswählen.');
+    }
+    await fs.promises.mkdir(path.dirname(gameLocationFile()), { recursive: true });
+    await fs.promises.writeFile(gameLocationFile(), JSON.stringify({ path: gamePath }, null, 2), 'utf8');
   }
   const error = await shell.openPath(gamePath);
   if (error) throw new Error(error);
