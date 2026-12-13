@@ -43,7 +43,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 (()=>{
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7cb);scene.fog=new THREE.Fog(0x9bb7cb,85,260);
-const camera=new THREE.PerspectiveCamera( sixty=62,innerWidth/innerHeight,.1,500);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdcecff,0x35404d,2));
 const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-35,65,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
@@ -92,7 +92,7 @@ $('neon').oninput=e=>{if(player.under)player.under.material.color.set(e.target.v
 function reset(){player.x=0;player.z=20;player.yaw=0;player.speed=0;player.root.position.set(0,0,20);toast('Zurück auf die Strecke')}
 function updateCar(c,dt,isPlayer){
  if(isPlayer){const accel=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,hand=keys.Space;
-  const power=+$('power').value||7;c.speed+=(accel?22*power/7:0)*dt;c.speed-=(brake?32:0)*dt;c.speed*=Math.pow(hand?.986:.994,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-12,48*power/7);
+  const power=+$('power').value||7;c.speed+=(accel?22*power/7:0)*dt;c.speed-=(brake?32:0)*dt;c.speed*=Math.pow(hand ? .986 : .994,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-12,48*power/7);
   const grip=hand?.52:1;c.steer=THREE.MathUtils.damp(c.steer,(left?1:0)-(right?1:0),7,dt);c.yaw+=c.steer*dt*(.45+Math.abs(c.speed)*.035)*grip*Math.sign(c.speed||1);
   c.root.rotation.y=c.yaw;c.x+=Math.sin(c.yaw)*c.speed*dt;c.z+=Math.cos(c.yaw)*c.speed*dt;
   const slip=Math.abs(c.steer)*Math.abs(c.speed);if(hand&&slip>5&&Math.abs(c.speed)>7){const pts=Math.floor(slip*dt*14);c.score+=pts;total+=pts;$('combo').textContent='DRIFT BONUS +'+pts+' · COMBO x'+Math.min(5,1+Math.floor(slip/9));if(Math.random()<.9)puff(c)}else $('combo').textContent='Halte die Handbremse beim Lenken für Punkte';
