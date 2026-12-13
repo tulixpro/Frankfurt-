@@ -64,7 +64,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 <div id="photoHint">FOTOMODUS · Maus ziehen = Kamera drehen · Mausrad = Zoom · P = Beenden</div>
 <div id="photoPanel"><b>FOTOMODUS</b><div class="field"><label for="photoDistance">Kameraabstand</label><input id="photoDistance" type="range" min="3" max="24" value="10"></div><div class="field"><label for="photoHeight">Kamerahöhe</label><input id="photoHeight" type="range" min="1" max="12" value="4"></div><div class="field"><label for="photoFov">Sichtfeld</label><input id="photoFov" type="range" min="25" max="85" value="48"></div><div class="actions"><button id="photoReset">Kamera zurücksetzen</button><button id="photoShot">Screenshot speichern</button><button id="photoClose">Fotomodus schließen</button></div><p class="muted">Ziehe mit gedrückter Maustaste über das Bild, um die Kamera frei um dein Auto zu bewegen.</p></div>
 <div id="storyPanel"><h3 id="storyName">DENIZ · OSTEND</h3><p id="storyText"></p><div class="actions"><button id="storyAccept">DRIFT-CHALLENGE STARTEN</button><button id="storyClose">SCHLIESSEN</button></div></div><div id="toast"></div>
-<div id="help" class="panel muted">WASD / XBOX: fahren · [E] mit Deniz oder Emre sprechen · Begleiter in Garage auswählen · A: Handbremse · B: Garage · Y: Kamera · START: Settings · T: Assistent · N: Neon · R: Reset</div>
+<div id="help" class="panel muted">WASD: fahren & lenken · LEERTASTE + A/D: driften · [E] mit Deniz oder Emre sprechen · Begleiter in Garage auswählen · A: Handbremse · B: Garage · Y: Kamera · START: Settings · T: Assistent · N: Neon · R: Reset</div>
 <script type="module">
 import * as THREE from "/node_modules/three/build/three.module.js";
 (()=>{
@@ -72,15 +72,18 @@ const $=id=>document.getElementById(id);
 fetch('/mods.json').then(r=>r.json()).then(mods=>{for(const mod of mods){if(!mod||typeof mod.name!=='string'||typeof mod.baseCar!=='string'||!/^#[0-9a-f]{6}$/i.test(mod.color))continue;const option=document.createElement('option');option.value=mod.baseCar;option.textContent=mod.name+' · MOD';option.dataset.modName=mod.name;option.dataset.modColor=mod.color;$('car').appendChild(option);}}).catch(()=>{});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050914);scene.fog=new THREE.Fog(0x080d1b,65,260);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.62;renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.38;renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0x7d9dce,0x101522,1.05));
 const sun=new THREE.DirectionalLight(0x8ca9ff,.72);sun.position.set(-35,65,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const asphalt=mat(0x111a2b,.08,.72),line=mat(0xb9d8f4,.32,.2),glass=mat(0x071321,.12,.72),rubber=mat(0x080a10),rim=mat(0xb8c9dc,.2,.9);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),mat(0x111a22,.32,.22));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(52,5000),asphalt);road.rotation.x=-Math.PI/2;road.position.y=-.08;scene.add(road);
+const asphalt=mat(0x18202d,.24,.28),line=mat(0xc9e3fa,.3,.12),glass=mat(0x071321,.12,.72),rubber=mat(0x080a10),rim=mat(0xc6d8ec,.18,.92);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),mat(0x111a22,.42,.12));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(52,5000),asphalt);road.rotation.x=-Math.PI/2;road.position.y=-.08;road.receiveShadow=true;scene.add(road);
 for(let z=-2480;z<2500;z+=12){let dash=new THREE.Mesh(new THREE.BoxGeometry(.22,.025,5),line);dash.position.set(0,.01,z);scene.add(dash)}
 for(const x of [-25.5,25.5]){let edge=new THREE.Mesh(new THREE.BoxGeometry(.18,.03,5000),line);edge.position.set(x,.015,0);scene.add(edge)}
+// Cinematic night-driving lighting: cool sky fill, warm city bounce and a subtle road sheen.
+const cityFill=new THREE.DirectionalLight(0x5d91d8,.52);cityFill.position.set(42,28,-55);scene.add(cityFill);
+const warmFill=new THREE.DirectionalLight(0xffbd83,.24);warmFill.position.set(-28,14,42);scene.add(warmFill);
 // Urban street grid: parallel avenues, cross streets and marked drift-friendly junctions
 const cityRoads=[];
 for(const x of [-300,-108,108,300]){
