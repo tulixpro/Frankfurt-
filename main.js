@@ -10,6 +10,8 @@ const root = __dirname;
 const INSTALL_GAME_URL = 'https://github.com/tulixpro/Frankfurt-/actions';
 const RELEASE_API = 'https://api.github.com/repos/tulixpro/Frankfurt-/releases/tags/frankfurt-life-latest';
 const GAME_EXE_NAME = 'Frankfurt Life Game.exe';
+const MOD_BASES = new Set(['supra','bmw','silvia','rx7','mustang','350z','e46','gt86','rx8','lancer','challenger','m4','e30','e36','e92','g80','m5']);
+const modsDirectory = () => path.join(app.getPath('userData'), 'mods');
 const INSTALLER_ASSET_NAME = 'Frankfurt-Life-Game-Setup.exe';
 let server;
 let updateInfo = null;
@@ -76,6 +78,32 @@ function isTrustedLauncher(event) {
   return event.senderFrame && event.senderFrame.url.startsWith('http://127.0.0.1:');
 }
 
+
+ipcMain.handle('snipz:import-mod', async (event) => {
+  if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
+  const picked = await dialog.showOpenDialog({ title: 'SNIPZ Fahrzeug-Mod importieren', buttonLabel: 'Mod importieren', properties: ['openFile'], filters: [{ name: 'SNIPZ Mod JSON', extensions: ['json'] }] });
+  if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
+  const stat = await fs.promises.stat(picked.filePaths[0]);
+  if (stat.size > 1048576) throw new Error('Mod-Datei ist zu groß (maximal 1 MB).');
+  const mod = JSON.parse(await fs.promises.readFile(picked.filePaths[0], 'utf8'));
+  if (!mod || mod.format !== 'snipz-vehicle-mod' || mod.version !== 1) throw new Error('Unbekanntes Mod-Format.');
+  if (typeof mod.name !== 'string' || !mod.name.trim() || mod.name.length > 48) throw new Error('Ungültiger Mod-Name.');
+  if (!MOD_BASES.has(mod.baseCar)) throw new Error('Ungültige Fahrzeug-Basis.');
+  if (typeof mod.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(mod.color)) throw new Error('Ungültige Lackfarbe.');
+  const id = String(mod.id || mod.name).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  if (!id) throw new Error('Ungültige Mod-ID.');
+  const safe = { format: 'snipz-vehicle-mod', version: 1, id, name: mod.name.trim(), baseCar: mod.baseCar, color: mod.color.toLowerCase() };
+  await fs.promises.mkdir(modsDirectory(), { recursive: true });
+  await fs.promises.writeFile(path.join(modsDirectory(), id + '.json'), JSON.stringify(safe, null, 2), 'utf8');
+  return { imported: true, name: safe.name };
+});
+ipcMain.handle('snipz:list-mods', async (event) => {
+  if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
+  try { const names = await fs.promises.readdir(modsDirectory()); const mods = [];
+    for (const name of names.filter(n => n.endsWith('.json')).slice(0, 100)) { try { const mod = JSON.parse(await fs.promises.readFile(path.join(modsDirectory(), name), 'utf8')); if (mod.format === 'snipz-vehicle-mod' && mod.version === 1 && MOD_BASES.has(mod.baseCar) && /^#[0-9a-f]{6}$/i.test(mod.color) && typeof mod.name === 'string') mods.push({ id: mod.id, name: mod.name, baseCar: mod.baseCar, color: mod.color }); } catch {} }
+    return mods;
+  } catch { return []; }
+});
 ipcMain.handle('snipz:library', async (event) => {
   if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
   let installedPath = '';
