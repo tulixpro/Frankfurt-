@@ -24,7 +24,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 </div>
 <div id="right">
  <div class="panel"><b>FAHRZEUG</b><div id="carname">Supra RTR-Style</div><div class="muted">[G] Garage öffnen</div></div>
- <div class="panel"><b>SETUP</b><div class="muted" id="setup">Widebody · Sturz · Neon</div><div class="muted">[N] Neon · [T] Drift-Assistent · [R] Reset</div><div style="margin-top:7px"><button id="assistBtn" type="button">Drift-Assistent: AN</button></div><div class="muted" id="trafficInfo">Stadtverkehr: 14 Fahrzeuge</div></div>
+ <div class="panel"><b>SETUP</b><div class="muted" id="setup">Widebody · Sturz · Neon</div><div class="muted">[N] Neon · [T] Drift-Assistent · [R] Reset</div><div style="margin-top:7px"><button id="assistBtn" type="button">Drift-Assistent: AN</button></div><div class="muted" id="trafficInfo">Stadtverkehr: 14 Fahrzeuge · Ampeln regeln den Verkehr</div></div>
 </div>
 <div id="garage">
  <h2>Drift-Garage</h2>
@@ -81,19 +81,25 @@ const signalRed=new THREE.MeshStandardMaterial({color:0xff243c,emissive:0xff1025
 const signalAmber=new THREE.MeshStandardMaterial({color:0xffb52e,emissive:0xff8a00,emissiveIntensity:1.6});
 const signalGreen=new THREE.MeshStandardMaterial({color:0x36ed91,emissive:0x00b95c,emissiveIntensity:1.8});
 const trafficSignals=[];
-let junctionIndex=0;
+const junctions=[];
+const signalCycle=13.5;
+function signalState(nowSeconds,offset=0){const phase=((nowSeconds+offset)%signalCycle+signalCycle)%signalCycle;return phase<6?2:(phase<7.5?1:0)}
 for(let z=-855;z<=855;z+=190){
- for(const x of [-108,108]){
-  for(const side of [-1,1]){
-   const px=x-side*10;
-   const post=new THREE.Mesh(new THREE.CylinderGeometry(.11,.15,5.8,10),lampMetal);post.position.set(px,2.9,z+side*15);scene.add(post);
-   const arm=new THREE.Mesh(new THREE.BoxGeometry(3.2,.13,.13),lampMetal);arm.position.set(px+side*1.35,5.55,z+side*15);scene.add(arm);
-   const housing=new THREE.Mesh(new THREE.BoxGeometry(.48,1.22,.42),mat(0x111923,.5,.5));housing.position.set(px+side*2.65,4.85,z+side*15);scene.add(housing);
-   const bulbs=[signalRed,signalAmber,signalGreen].map((m,i)=>{const bulb=new THREE.Mesh(new THREE.CircleGeometry(.145,14),m);bulb.position.set(px+side*2.65,5.25-i*.4,z+side*14.77);scene.add(bulb);return bulb});
-   trafficSignals.push({bulbs,offset:junctionIndex*1.7+(side>0?0:0.15)});
-  }
+ const offset=junctions.length*1.7;
+ junctions.push({z,offset});
+ // Two realistic signal heads facing the main avenue, with visors and three recessed lenses.
+ for(const side of [-1,1]){
+  const x=side*29, pole=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,6.1,12),lampMetal);pole.position.set(x,3.05,z-13);scene.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(2.4,.13,.13),lampMetal);arm.position.set(x-side*1,5.85,z-13);scene.add(arm);
+  const hx=x-side*2.15,hz=z-13;
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(.62,1.58,.48),mat(0x10151c,.38,.55));housing.position.set(hx,5.05,hz);scene.add(housing);
+  const hoodMat=mat(0x080d13,.45,.5);
+  const bulbs=[signalRed,signalAmber,signalGreen].map((m,i)=>{
+   const hood=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.13,16),hoodMat);hood.rotation.x=Math.PI/2;hood.position.set(hx,5.57-i*.51,hz+side*.27);scene.add(hood);
+   const bulb=new THREE.Mesh(new THREE.SphereGeometry(.155,16,12),m);bulb.position.set(hx,5.57-i*.51,hz+side*.34);scene.add(bulb);return bulb;
+  });
+  trafficSignals.push({bulbs,offset});
  }
- junctionIndex++;
 }
 // Blocks, street lamps and simple city skyline
 for(let i=0;i<360;i++){const side=i%2?1:-1,z=-980+Math.floor(i/2)*5.45;if(Math.abs(((z+855+95)%190)-95)<17)continue;const w=5+Math.random()*12,h=8+Math.random()*34,d=5+Math.random()*9;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x18263b,0x273044,0x172b3b,0x342b3b][i%4],.82,.12));b.position.set(side*(40+Math.random()*22),h/2-.1,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);const winmat=new THREE.MeshStandardMaterial({color:0x7bbce9,emissive:[0x183e70,0x6a2c72,0x154e58][i%3],emissiveIntensity:1.6,roughness:.25});for(let yy=2;yy<h-1;yy+=3)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2){let win=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.06),winmat);win.position.set(b.position.x+xx,yy,z+d/2+.04);scene.add(win)}}
@@ -159,14 +165,24 @@ function updateCar(c,dt,isPlayer){
   c.yaw+=steerRate*dt;
   const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);let vx=c.vx??0,vz=c.vz??0;const lateral=vx*Math.cos(c.yaw)-vz*Math.sin(c.yaw);const lateralGrip=hand?(driftAssist?.62:.20):.96;vx=fx*c.speed+Math.cos(c.yaw)*lateral*lateralGrip;vz=fz*c.speed-Math.sin(c.yaw)*lateral*lateralGrip;c.vx=vx;c.vz=vz;c.x+=vx*dt;c.z+=vz*dt;
   const velocityAngle=Math.atan2(vx,vz),angle=Math.atan2(Math.sin(velocityAngle-c.yaw),Math.cos(velocityAngle-c.yaw));const slip=Math.abs(angle)*Math.abs(c.speed);if(hand&&Math.abs(angle)>.12&&Math.abs(c.speed)>8){chainTimer=1.15;driftChain=Math.min(8,driftChain+dt*1.7);const angleQuality=THREE.MathUtils.clamp(1-Math.abs(Math.abs(angle)-.55),.35,1);const multiplier=1+Math.floor(driftChain);const pts=Math.floor(slip*dt*34*angleQuality*multiplier);c.score+=pts;total+=pts;$('combo').textContent='PERFECT DRIFT  +'+pts+'  ·  x'+multiplier;if(Math.random()<.94)puff(c)}else{chainTimer-=dt;if(chainTimer<=0)driftChain=0;$('combo').textContent=driftAssist?'ASSIST ON · Handbremse + Lenken':'ASSIST OFF · Winkel selbst halten'}$('driftReadout').textContent='DRIFTWINKEL '+Math.round(Math.abs(angle)*57.3)+'° · x'+(1+Math.floor(driftChain));
- }else{c.x=THREE.MathUtils.damp(c.x,c.lane,2.4,dt);c.z+=dt*c.trafficSpeed;c.yaw=THREE.MathUtils.damp(c.yaw,0,3,dt);c.root.rotation.y=c.yaw;c.speed=c.trafficSpeed;if(Math.random()<.012)puff(c)}
+ }else{
+  c.x=THREE.MathUtils.damp(c.x,c.lane,2.4,dt);
+  let targetSpeed=c.trafficSpeed;
+  if(Math.abs(c.lane)<20){
+   const next=junctions.find(j=>j.z>c.z+1 && j.z-c.z<28);
+   if(next){const state=signalState(performance.now()/1000,next.offset);if(state!==2){const stopAt=next.z-9;const distance=stopAt-c.z;targetSpeed=distance<1.4?0:Math.min(c.trafficSpeed,Math.max(0,distance*1.05));}}
+  }
+  c.speed=THREE.MathUtils.damp(c.speed,targetSpeed,targetSpeed<c.speed?5:1.8,dt);
+  c.z+=dt*c.speed;
+  c.yaw=THREE.MathUtils.damp(c.yaw,0,3,dt);c.root.rotation.y=c.yaw;
+  if(Math.random()<.012)puff(c)
+}
  c.root.position.set(c.x,0,c.z);c.wheels.forEach(w=>{w.wg.children[0].rotation.x+=c.speed*dt*1.8});
  for(const s of c.smoke){if(s.userData.live){s.visible=true;s.userData.life-=dt*1.15;s.position.y+=dt*.8;s.scale.multiplyScalar(1+dt*.75);s.material.opacity=Math.max(0,s.userData.life*.28);if(s.userData.life<=0){s.userData.live=false;s.visible=false}}}
 }
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- // Automatic traffic-light cycle: green 6s, amber 1.5s, red 6s.
- const signalCycle=13.5;
- for(const signal of trafficSignals){const phase=((now/1000+signal.offset)%signalCycle+signalCycle)%signalCycle;const state=phase<6?2:(phase<7.5?1:0);signal.bulbs.forEach((bulb,i)=>{bulb.visible=i===state})}
+ // Coordinated automatic traffic-light cycle.
+ for(const signal of trafficSignals){const state=signalState(now/1000,signal.offset);signal.bulbs.forEach((bulb,i)=>{bulb.visible=i===state})}
  if($('garage').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=Math.random()<.45?(Math.random()<.5?-1:1)*(8+Math.random()*12):(Math.random()<.5?-1:1)*(96+Math.random()*24);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
  // soft vehicle-to-vehicle bumping, no pedestrian collision gameplay
  for(const n of npcCars){const dx=player.x-n.x,dz=player.z-n.z;if(Math.hypot(dx,dz)<3.2){player.speed*=.965;player.x+=Math.sign(dx||1)*.025}}
