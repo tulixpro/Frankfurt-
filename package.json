@@ -21,7 +21,9 @@
     },
     "files": [
       "game.html",
+      "launcher.html",
       "main.js",
+      "preload.js",
       "assets/**/*",
       "package.json"
     ],
@@ -29,7 +31,9 @@
       "target": [
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     }
