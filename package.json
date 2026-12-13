@@ -12,8 +12,8 @@
     "dist": "npm run dist:launcher && npm run dist:game"
   },
   "devDependencies": {
-    "electron": "^35.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "studio.snipz.launcher",
