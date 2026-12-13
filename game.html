@@ -148,7 +148,12 @@ function makeCar(color=0x16a8e8,type='supra',npc=false){
  const base=new THREE.Mesh(new THREE.BoxGeometry(width,.48,length),paint);base.position.y=.72;base.castShadow=true;body.add(base);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(width*.94,.2,length*.32),paint);hood.position.set(0,.99,-length*.29);body.add(hood);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(width*.78,.62,length*.43),glass);cabin.position.set(0,1.17,.12);cabin.castShadow=true;body.add(cabin);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(width*.72,.1,length*.3),paint);roof.position.set(0,1.5,.12);body.add(roof);\n // Distinct fictional drift builds: vented muscle hoods, compact coupes and rally-inspired aero.\n if(['mustang','challenger','lancer','m4'].includes(type)){const scoop=new THREE.Mesh(new THREE.BoxGeometry(width*.34,.13,length*.19),dark);scoop.position.set(0,1.12,-length*.29);body.add(scoop)}\n if(['silvia','rx7','350z','gt86','rx8'].includes(type)){const lowWing=new THREE.Mesh(new THREE.BoxGeometry(width*1.12,.07,.38),dark);lowWing.position.set(0,1.38,length*.42);body.add(lowWing)}\n const skirt=new THREE.Mesh(new THREE.BoxGeometry(width*1.12,.13,length*.68),dark);skirt.position.set(0,.43,.12);body.add(skirt);\n for(const side of [-1,1]){const canard=new THREE.Mesh(new THREE.BoxGeometry(.38,.08,.28),dark);canard.position.set(side*(width*.52),.52,-length*.46);body.add(canard)}
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(width*.72,.1,length*.3),paint);roof.position.set(0,1.5,.12);body.add(roof);
+ // Distinct fictional drift builds: vented muscle hoods, compact coupes and rally-inspired aero.
+ if(['mustang','challenger','lancer','m4'].includes(type)){const scoop=new THREE.Mesh(new THREE.BoxGeometry(width*.34,.13,length*.19),dark);scoop.position.set(0,1.12,-length*.29);body.add(scoop)}
+ if(['silvia','rx7','350z','gt86','rx8'].includes(type)){const lowWing=new THREE.Mesh(new THREE.BoxGeometry(width*1.12,.07,.38),dark);lowWing.position.set(0,1.38,length*.42);body.add(lowWing)}
+ const skirt=new THREE.Mesh(new THREE.BoxGeometry(width*1.12,.13,length*.68),dark);skirt.position.set(0,.43,.12);body.add(skirt);
+ for(const side of [-1,1]){const canard=new THREE.Mesh(new THREE.BoxGeometry(.38,.08,.28),dark);canard.position.set(side*(width*.52),.52,-length*.46);body.add(canard)}
  // wide fenders, outward-flared arch housings and deep-dish wheels
  const wheels=[];for(const x of [-1,1])for(const z of [-1,1]){const wg=new THREE.Group();wg.position.set(x*(width*.53),.48,z*1.25);body.add(wg);
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.32,20),rubber);tire.rotation.z=Math.PI/2;wg.add(tire);
