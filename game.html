@@ -28,10 +28,12 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 </div>
 <div id="garage">
  <h2>Drift-Garage</h2>
- <div class="field"><label for="car">Fahrzeug</label><select id="car"><option value="supra">Supra RTR-Style</option><option value="bmw">Bavaria M Drift Coupe</option><option value="silvia">Silvia S15 Street Drift</option><option value="rx7">Rotary RX Drift</option><option value="mustang">V8 Drift Spec</option><option value="350z">Nissan Z Drift</option><option value="e46">E46 M Drift</option><option value="gt86">GT86 Street Slide</option><option value="rx8">Rotary RX-8</option><option value="lancer">Rally Evo Drift</option><option value="challenger">Muscle Drift SRT</option><option value="m4">M4 Competition Drift</option></select></div>
+ <div class="field"><label for="car">Fahrzeug</label><select id="car"><option value="supra">Supra RTR-Style</option><option value="bmw">Bavaria M Drift Coupe</option><option value="silvia">Silvia S15 Street Drift</option><option value="rx7">Rotary RX Drift</option><option value="mustang">V8 Drift Spec</option><option value="350z">Nissan Z Drift</option><option value="e46">E46 M Drift</option><option value="gt86">GT86 Street Slide</option><option value="rx8">Rotary RX-8</option><option value="lancer">Rally Evo Drift</option><option value="challenger">Muscle Drift SRT</option><option value="m4">M4 Competition Drift</option><option value="e30">Bavaria E30 Classic</option><option value="e36">Bavaria E36 Coupe</option><option value="e92">Bavaria E92 M3</option><option value="g80">Bavaria G80 M4</option><option value="m5">Bavaria M5 Touring</option></select></div>
  <div class="field"><label for="paint">Lackfarbe</label><input id="paint" type="color" value="#19a9e8"></div>
  <div class="field"><label for="neon">Unterbodenlicht</label><input id="neon" type="color" value="#00d9ff"></div>
  <div class="field"><label for="camber">Rad-Sturz</label><input id="camber" type="range" min="0" max="18" value="10"></div>
+ <div class="field"><label for="stance">Stance-Setup</label><select id="stance"><option value="street">Street / OEM+</option><option value="stance" selected>Static Stance</option><option value="track">Track / tief</option></select></div>
+ <div class="field"><label for="fitment">Felgen-Fitment</label><input id="fitment" type="range" min="0" max="18" value="10"></div>
  <div class="field"><label for="power">Drift-Setup</label><input id="power" type="range" min="1" max="10" value="7"></div>
  <div class="actions"><button id="apply">Fahrzeug übernehmen</button><button id="close">Weiterfahren</button></div>
  <p class="muted">Eigene, von Drift-Motorsport inspirierte Designs; keine offiziellen Team-Lackierungen.</p>
@@ -144,7 +146,7 @@ for(let i=0;i<760;i++){const side=i%2?1:-1,z=-2460+Math.floor(i/2)*6.5;if(Math.a
 for(let z=-2460;z<2480;z+=28)for(const x of [-31,31]){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,6,8),mat(0x252b31));pole.position.set(x,3,z);scene.add(pole);let lamp=new THREE.PointLight(x<0?0x28bfff:0xff3f9b,2.2,22);lamp.position.set(x,5.8,z);scene.add(lamp)}
 function makeCar(color=0x16a8e8,type='supra',npc=false){
  const root=new THREE.Group(),body=new THREE.Group();root.add(body);const paint=mat(color,.28,.58),dark=mat(0x111820,.35,.3);
- const length=({mustang:4.7,challenger:4.9,'350z':4.35,e46:4.45,gt86:4.2,rx8:4.4,lancer:4.5,m4:4.55,supra:4.35,bmw:4.45,silvia:4.25,rx7:4.25}[type]||4.3),width=({mustang:2.12,challenger:2.18,m4:2.08,bmw:2.05,e46:2.02}[type]||1.98);
+ const length=({mustang:4.7,challenger:4.9,'350z':4.35,e46:4.45,gt86:4.2,rx8:4.4,lancer:4.5,m4:4.55,e30:4.25,e36:4.35,e92:4.55,g80:4.8,m5:5.0,supra:4.35,bmw:4.45,silvia:4.25,rx7:4.25}[type]||4.3),width=({mustang:2.12,challenger:2.18,m4:2.08,bmw:2.05,e46:2.02,e30:1.78,e36:1.82,e92:1.9,g80:1.95,m5:1.94}[type]||1.98);
  const base=new THREE.Mesh(new THREE.BoxGeometry(width,.48,length),paint);base.position.y=.72;base.castShadow=true;body.add(base);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(width*.94,.2,length*.32),paint);hood.position.set(0,.99,-length*.29);body.add(hood);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(width*.78,.62,length*.43),glass);cabin.position.set(0,1.17,.12);cabin.castShadow=true;body.add(cabin);
@@ -155,11 +157,16 @@ function makeCar(color=0x16a8e8,type='supra',npc=false){
  const skirt=new THREE.Mesh(new THREE.BoxGeometry(width*1.12,.13,length*.68),dark);skirt.position.set(0,.43,.12);body.add(skirt);
  for(const side of [-1,1]){const canard=new THREE.Mesh(new THREE.BoxGeometry(.38,.08,.28),dark);canard.position.set(side*(width*.52),.52,-length*.46);body.add(canard)}
  // wide fenders, outward-flared arch housings and deep-dish wheels
- const wheels=[];for(const x of [-1,1])for(const z of [-1,1]){const wg=new THREE.Group();wg.position.set(x*(width*.53),.48,z*1.25);body.add(wg);
+ const wheels=[];for(const x of [-1,1])for(const z of [-1,1]){const wg=new THREE.Group();wg.position.set(x*(width*.53),.48,z*1.25);root.add(wg);
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.32,20),rubber);tire.rotation.z=Math.PI/2;wg.add(tire);
   const disc=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.335,16),rim);disc.rotation.z=Math.PI/2;wg.add(disc);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.35,12),dark);hub.rotation.z=Math.PI/2;wg.add(hub);wheels.push({wg,x,z});
   const flare=new THREE.Mesh(new THREE.BoxGeometry(.22,.62,1.12),paint);flare.position.set(x*(width*.55),.82,z*1.25);body.add(flare);
+ }
+ if(['bmw','e46','e30','e36','e92','g80','m5','m4'].includes(type)){
+  const grilleMat=mat(0x080d13,.32,.4);
+  for(const gx of [-.22,.22]){const kidney=new THREE.Mesh(new THREE.BoxGeometry(.19,.34,.075),grilleMat);kidney.position.set(gx,.76,-length*.505);body.add(kidney)}
+  for(const hx of [-.68,.68]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.17,.07),new THREE.MeshStandardMaterial({color:0xd9efff,emissive:0x91cfff,emissiveIntensity:1.1}));lamp.position.set(hx,.87,-length*.49);body.add(lamp)}
  }
  const splitter=new THREE.Mesh(new THREE.BoxGeometry(width*1.08,.09,.48),dark);splitter.position.set(0,.48,-2.05);body.add(splitter);
  const wingBar=new THREE.Mesh(new THREE.BoxGeometry(width*1.0,.08,.28),dark);wingBar.position.set(0,1.48,1.72);body.add(wingBar);
@@ -172,7 +179,7 @@ let selected='supra',player=makeCar(0x19a9e8,'supra');scene.add(player.root);pla
 // XXL drift parks with neon borders and cone slalom sections
 const driftPadMat=mat(0x171f2d,.24,.35);
 for(let i=0;i<13;i++){const z=-1800+i*300,cx=i%2?104:-104;const pad=new THREE.Mesh(new THREE.PlaneGeometry(150,145),driftPadMat);pad.rotation.x=-Math.PI/2;pad.position.set(cx,-.035,z);scene.add(pad);for(const dz of [-72,72]){const strip=new THREE.Mesh(new THREE.BoxGeometry(150,.045,1.2),mat(i%2?0x1b9dff:0xff3d9d,.25,.5));strip.position.set(cx,.02,z+dz);scene.add(strip)}const access=new THREE.Mesh(new THREE.PlaneGeometry(42,95),asphalt);access.rotation.x=-Math.PI/2;access.position.set(cx/2,-.025,z-112);scene.add(access);for(let j=0;j<9;j++){const cone=new THREE.Mesh(new THREE.CylinderGeometry(.15,.32,.7,6),mat(0xff6a28));cone.position.set(cx-64+j*16,.35,z-54);scene.add(cone)}}
-const npcCars=[];for(let i=0;i<14;i++){const n=makeCar([0xff4b87,0xffc247,0x58d68d,0x9b83ff,0xe6e8ed,0x3487c9,0xd66c35][i%7],['silvia','bmw','rx7','mustang','350z','e46','gt86','rx8','lancer','challenger','m4'][i%11],true);n.lane=i<6?(i%2?9:-9):(i%2?((i%4===1)?-96:120):((i%4===0)?96:-120));n.trafficSpeed=9+(i%5)*2.1;n.root.position.set(n.lane,0,-28-i*25);n.z=n.root.position.z;n.x=n.lane;n.yaw=0;scene.add(n.root);npcCars.push(n)}
+const npcCars=[];for(let i=0;i<14;i++){const n=makeCar([0xff4b87,0xffc247,0x58d68d,0x9b83ff,0xe6e8ed,0x3487c9,0xd66c35][i%7],['silvia','bmw','rx7','mustang','350z','e46','gt86','rx8','lancer','challenger','m4','e30','e36','e92','g80','m5'][i%16],true);n.lane=i<6?(i%2?9:-9):(i%2?((i%4===1)?-96:120):((i%4===0)?96:-120));n.trafficSpeed=9+(i%5)*2.1;n.root.position.set(n.lane,0,-28-i*25);n.z=n.root.position.z;n.x=n.lane;n.yaw=0;scene.add(n.root);npcCars.push(n)}
 const smokeMat=new THREE.MeshBasicMaterial({color:0xd9e0e5,transparent:true,opacity:.34,depthWrite:false});
 function puff(car){for(const s of car.smoke){if(!s.userData.live){s.userData.live=true;s.position.set(car.root.position.x+(Math.random()-.5)*1.5,.22,car.root.position.z+1.35);s.scale.setScalar(.3+Math.random()*.25);s.userData.life=1;return}}}
 for(const c of [player,...npcCars])for(let i=0;i<34;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),smokeMat.clone());s.visible=false;scene.add(s);c.smoke.push(s)}
@@ -226,7 +233,7 @@ function toggleGarage(){const g=$('garage');g.style.display=g.style.display==='b
 function updateAssistUI(){$('assistBtn').textContent='Drift-Assistent: '+(driftAssist?'AN':'AUS');$('assistBtn').style.background=driftAssist?'#245b91':'#454b55'}
 $('assistBtn').onclick=()=>{driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))};updateAssistUI();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>{$('toast').style.opacity=0},1500)}
-$('close').onclick=toggleGarage;$('apply').onclick=()=>{const type=$('car').value,color=parseInt($('paint').value.slice(1),16),old=player;scene.remove(old.root);old.smoke.forEach(s=>scene.remove(s));player=makeCar(color,type);player.x=old.x;player.z=old.z;player.yaw=old.yaw;player.root.position.set(player.x,0,player.z);player.under.material.color.set($('neon').value);player.under.visible=neon;const camber=+$('camber').value;player.wheels.forEach(w=>{w.wg.rotation.z=(w.x<0?-1:1)*camber*.008});player.smoke=[];for(let i=0;i<34;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),smokeMat.clone());s.visible=false;scene.add(s);player.smoke.push(s)}scene.add(player.root);selected=type;$('carname').textContent=$('car').selectedOptions[0].text;$('gear').textContent=$('carname').textContent.toUpperCase();player.under.material.color.set($('neon').value);toggleGarage();toast('Setup übernommen!')};
+$('close').onclick=toggleGarage;$('apply').onclick=()=>{const type=$('car').value,color=parseInt($('paint').value.slice(1),16),old=player;scene.remove(old.root);old.smoke.forEach(s=>scene.remove(s));player=makeCar(color,type);player.x=old.x;player.z=old.z;player.yaw=old.yaw;player.root.position.set(player.x,0,player.z);player.under.material.color.set($('neon').value);player.under.visible=neon;const camber=+$('camber').value,fitment=+$('fitment').value,stance=$('stance').value;player.body.position.y=stance==='street'?.02:stance==='track'?-.09:-.16;player.wheels.forEach(w=>{w.wg.position.x=w.x*(Math.abs(w.wg.position.x)+fitment*.012);w.wg.rotation.z=(w.x<0?-1:1)*camber*.008;w.wg.rotation.x=stance==='stance'?(w.z<0?-.025:.025):0});player.smoke=[];for(let i=0;i<34;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),smokeMat.clone());s.visible=false;scene.add(s);player.smoke.push(s)}scene.add(player.root);selected=type;$('carname').textContent=$('car').selectedOptions[0].text;$('gear').textContent=$('carname').textContent.toUpperCase();player.under.material.color.set($('neon').value);toggleGarage();toast('Setup übernommen!')};
 $('neon').oninput=e=>{if(player.under)player.under.material.color.set(e.target.value)};
 function reset(){player.x=0;player.z=20;player.yaw=0;player.speed=0;player.root.position.set(0,0,20);toast('Zurück auf die Strecke')}
 function updateCar(c,dt,isPlayer){
