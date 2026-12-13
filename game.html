@@ -9,7 +9,7 @@
 .panel{background:#07101ddd;border:1px solid #6b8eb455;border-radius:12px;padding:10px 13px;box-shadow:0 8px 30px #0008;backdrop-filter:blur(8px)}
 .big{font-size:26px;font-weight:800;letter-spacing:.04em}.muted{color:#9db0c9;font-size:12px}
 #right{position:fixed;right:14px;top:14px;width:min(270px,calc(100vw - 28px));display:grid;gap:8px}
-#garage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));background:#07101df2;border:1px solid #7898bf66;border-radius:18px;padding:18px;box-shadow:0 20px 70px #000b;display:none}
+#settings{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));background:#07101df5;border:1px solid #7898bf66;border-radius:18px;padding:18px;box-shadow:0 20px 70px #000b;display:none;z-index:5}#settings h2{margin:0 0 12px}.setting-note{color:#9db0c9;font-size:12px;line-height:1.5}#garage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));background:#07101df2;border:1px solid #7898bf66;border-radius:18px;padding:18px;box-shadow:0 20px 70px #000b;display:none}
 #garage h2{margin:0 0 12px}.field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
 select,input,button{background:#15243a;color:#fff;border:1px solid #547092;border-radius:8px;padding:9px;font:inherit}
 button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -24,7 +24,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 </div>
 <div id="right">
  <div class="panel"><b>FAHRZEUG</b><div id="carname">Supra RTR-Style</div><div class="muted">[G] Garage öffnen</div></div>
- <div class="panel"><b>SETUP</b><div class="muted" id="setup">Widebody · Sturz · Neon</div><div class="muted">[N] Neon · [T] Drift-Assistent · [R] Reset</div><div style="margin-top:7px"><button id="assistBtn" type="button">Drift-Assistent: AN</button></div><div class="muted" id="trafficInfo">Stadtverkehr: 14 Fahrzeuge · Ampeln regeln den Verkehr</div></div>
+ <div class="panel"><b>SETUP</b><div class="muted" id="setup">Widebody · Sturz · Neon</div><div class="muted">[N] Neon · [T] Drift-Assistent · [R] Reset</div><div style="margin-top:7px"><button id="assistBtn" type="button">Drift-Assistent: AN</button></div><div class="muted" id="trafficInfo">Stadtverkehr: 14 Fahrzeuge · Ampeln regeln den Verkehr</div><div style="margin-top:7px"><button id="settingsBtn" type="button">⚙ Einstellungen</button></div><div class="muted" id="padStatus">Controller: wird gesucht …</div></div>
 </div>
 <div id="garage">
  <h2>Drift-Garage</h2>
@@ -36,8 +36,9 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
  <div class="actions"><button id="apply">Fahrzeug übernehmen</button><button id="close">Weiterfahren</button></div>
  <p class="muted">Eigene, von Drift-Motorsport inspirierte Designs; keine offiziellen Team-Lackierungen.</p>
 </div>
+<div id="settings"><h2>Einstellungen</h2><div class="field"><label for="sensitivity">Lenkempfindlichkeit</label><input id="sensitivity" type="range" min="50" max="180" value="100"></div><div class="field"><label for="deadzone">Controller-Totzone</label><input id="deadzone" type="range" min="5" max="35" value="14"></div><div class="field"><label for="fovSetting">Kamera-Sichtfeld</label><input id="fovSetting" type="range" min="55" max="90" value="62"></div><div class="field"><label for="quality">Grafikqualität</label><select id="quality"><option value="0.8">Leistung</option><option value="1.2" selected>Ausgewogen</option><option value="1.7">Hoch</option></select></div><p class="setting-note">Controller: linker Stick = Lenken · RT/R2 = Gas · LT/L2 = Bremsen · A/✕ = Handbremse · B/○ = Garage · X/□ = Neon · Y/△ = Kamera · LB/L1 = Drift-Assistent · Start/Options = Einstellungen.</p><div class="actions"><button id="saveSettings">Speichern</button><button id="closeSettings">Schließen</button><button id="fullscreenBtn">Vollbild</button></div></div>
 <div id="toast"></div>
-<div id="help" class="panel muted">WASD: fahren · Leertaste: Handbremse/Drift · T: Drift-Assistent · G: Garage · N: Neon · R: Reset · C: Kamera/Ego · XXL DRIFT CITY</div>
+<div id="help" class="panel muted">WASD: fahren · Leertaste: Handbremse · G: Garage · T: Assistent · N: Neon · R: Reset · C: Kamera · Controller unterstützt · XXL DRIFT CITY</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -163,7 +164,7 @@ function makePed(x,z,index){
 const pedestrians=[];
 for(let i=0;i<100;i++){const side=i%2?1:-1,z=-940+Math.floor(i/2)*19,x=side*(34+(i%3)*.65);const p=makePed(x,z,i);scene.add(p);pedestrians.push(p)}
 
-let neon=true,camMode=0,total=0,drift=0,keys={},last=performance.now(),camTarget=new THREE.Vector3(),driftAssist=true,driftChain=0,chainTimer=0;
+let neon=true,camMode=0,total=0,drift=0,keys={},last=performance.now(),camTarget=new THREE.Vector3(),driftAssist=true,driftChain=0,chainTimer=0;\nlet padSteer=0,padThrottle=0,padBrake=0,padHand=false,padButtons=[],padConnected=false;\nconst settings={sensitivity:100,deadzone:14,fov:62,quality:1.2};\ntry{Object.assign(settings,JSON.parse(localStorage.getItem('frankfurtLifeSettings')||'{}'))}catch(e){}\nfunction loadSettingsUI(){ $('sensitivity').value=settings.sensitivity;$('deadzone').value=settings.deadzone;$('fovSetting').value=settings.fov;$('quality').value=String(settings.quality); }\nfunction saveSettings(){settings.sensitivity=+$('sensitivity').value;settings.deadzone=+$('deadzone').value;settings.fov=+$('fovSetting').value;settings.quality=+$('quality').value;try{localStorage.setItem('frankfurtLifeSettings',JSON.stringify(settings))}catch(e){}renderer.setPixelRatio(Math.min(devicePixelRatio,settings.quality));toast('Einstellungen gespeichert')}\nloadSettingsUI();
 // First-person cockpit overlay attached to the camera: dashboard, steering wheel and driver arms.
 const cockpit=new THREE.Group();camera.add(cockpit);
 const dashMat=mat(0x111923,.42,.3),stitchMat=mat(0x526171,.55,.2),skinMat=mat(0xc58f6b,.8),sleeveMat=mat(0x202b3a,.7);
@@ -177,8 +178,8 @@ for(const side of [-1,1]){
 }
 const gauge=new THREE.Mesh(new THREE.BoxGeometry(.46,.13,.025),new THREE.MeshBasicMaterial({color:0x22d5ff}));gauge.position.set(0,-.55,-.645);cockpit.add(gauge);
 cockpit.visible=false;
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyG')toggleGarage();if(e.code==='KeyN'){neon=!neon;player.under.visible=neon;toast(neon?'Unterbodenlicht an':'Unterbodenlicht aus')}if(e.code==='KeyR')reset();if(e.code==='KeyC'){camMode=(camMode+1)%2;toast(camMode===1?'Ego-Perspektive':'Verfolgerkamera')}if(e.code==='KeyT'){driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))}});
-addEventListener('keyup',e=>keys[e.code]=false);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyG')toggleGarage();if(e.code==='Escape'){if($('settings').style.display==='block')toggleSettings();else if($('garage').style.display==='block')toggleGarage()}if(e.code==='Enter'&&e.altKey)toggleSettings();if(e.code==='KeyN'){neon=!neon;player.under.visible=neon;toast(neon?'Unterbodenlicht an':'Unterbodenlicht aus')}if(e.code==='KeyR')reset();if(e.code==='KeyC'){camMode=(camMode+1)%2;toast(camMode===1?'Ego-Perspektive':'Verfolgerkamera')}if(e.code==='KeyT'){driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))}});
+addEventListener('keyup',e=>keys[e.code]=false);\nfunction toggleSettings(){const el=$('settings');el.style.display=el.style.display==='block'?'none':'block';if(el.style.display==='block')loadSettingsUI()}\n$('settingsBtn').onclick=toggleSettings;$('closeSettings').onclick=toggleSettings;$('saveSettings').onclick=()=>{saveSettings();toggleSettings()};$('fullscreenBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};\nfunction pollGamepad(){const pads=navigator.getGamepads?navigator.getGamepads():[];const p=Array.from(pads).find(x=>x&&x.connected);if(!p){padConnected=false;padSteer=padThrottle=padBrake=0;padHand=false;$('padStatus').textContent='Controller: nicht verbunden';padButtons=[];return}padConnected=true;$('padStatus').textContent='Controller: '+(p.id||'verbunden');const raw=p.axes?.[0]||0,dead=settings.deadzone/100;padSteer=Math.abs(raw)<dead?0:Math.sign(raw)*(Math.abs(raw)-dead)/(1-dead);const btn=i=>p.buttons?.[i]?.value||0;padThrottle=btn(7);padBrake=btn(6);padHand=btn(0)>.45;const pressed=i=>btn(i)>.55&&!padButtons[i];if(pressed(1))toggleGarage();if(pressed(2)){neon=!neon;player.under.visible=neon;toast(neon?'Unterbodenlicht an':'Unterbodenlicht aus')}if(pressed(3)){camMode=(camMode+1)%2;toast(camMode?'Ego-Perspektive':'Verfolgerkamera')}if(pressed(4)){driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))}if(pressed(9))toggleSettings();padButtons=p.buttons.map(b=>b.pressed||b.value>.55)};addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 function toggleGarage(){const g=$('garage');g.style.display=g.style.display==='block'?'none':'block'}
 function updateAssistUI(){$('assistBtn').textContent='Drift-Assistent: '+(driftAssist?'AN':'AUS');$('assistBtn').style.background=driftAssist?'#245b91':'#454b55'}
 $('assistBtn').onclick=()=>{driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))};updateAssistUI();
@@ -187,9 +188,9 @@ $('close').onclick=toggleGarage;$('apply').onclick=()=>{const type=$('car').valu
 $('neon').oninput=e=>{if(player.under)player.under.material.color.set(e.target.value)};
 function reset(){player.x=0;player.z=20;player.yaw=0;player.speed=0;player.root.position.set(0,0,20);toast('Zurück auf die Strecke')}
 function updateCar(c,dt,isPlayer){
- if(isPlayer){const accel=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,hand=keys.Space;
-  const power=+$('power').value||7;c.speed+=(accel?22*power/7:0)*dt;c.speed-=(brake?32:0)*dt;c.speed*=Math.pow(hand ? .986 : .994,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-12,58*power/7);
-  const grip=hand?.48:1;c.steer=THREE.MathUtils.damp(c.steer,(left?1:0)-(right?1:0),7,dt);
+ if(isPlayer){const accel=keys.KeyW||keys.ArrowUp||padThrottle>.08,brake=keys.KeyS||keys.ArrowDown||padBrake>.08,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,hand=keys.Space||padHand;
+  const power=+$('power').value||7;c.speed+=(keys.KeyW||keys.ArrowUp?22*power/7:padThrottle*22*power/7)*dt;c.speed-=(keys.KeyS||keys.ArrowDown?32:padBrake*32)*dt;c.speed*=Math.pow(hand ? .986 : .994,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-12,58*power/7);
+  const grip=hand?.48:1;const keyboardSteer=(left?1:0)-(right?1:0);const steerInput=keyboardSteer!==0?keyboardSteer:padSteer;c.steer=THREE.MathUtils.damp(c.steer,steerInput*(settings.sensitivity/100),7,dt);
   let steerRate=c.steer*(.50+Math.abs(c.speed)*.038)*grip*Math.sign(c.speed||1);
   if(driftAssist&&hand&&Math.abs(c.speed)>9){const targetAngle=c.steer*.42;const currentAngle=Math.atan2(c.vx||0,c.vz||c.speed)-c.yaw;const correction=THREE.MathUtils.clamp(targetAngle-currentAngle,-.35,.35);steerRate-=correction*1.35}
   c.yaw+=steerRate*dt;
@@ -213,10 +214,10 @@ function updateCar(c,dt,isPlayer){
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
  // Coordinated automatic traffic-light cycle.
  for(const signal of trafficSignals){const state=signalState(now/1000,signal.offset);signal.bulbs.forEach((bulb,i)=>{bulb.visible=i===state})}
- if($('garage').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=Math.random()<.45?(Math.random()<.5?-1:1)*(8+Math.random()*12):(Math.random()<.5?-1:1)*(96+Math.random()*24);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
+ pollGamepad();if($('garage').style.display!=='block'&&$('settings').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=Math.random()<.45?(Math.random()<.5?-1:1)*(8+Math.random()*12):(Math.random()<.5?-1:1)*(96+Math.random()*24);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
  // soft vehicle-to-vehicle bumping, no pedestrian collision gameplay
  for(const n of npcCars){const dx=player.x-n.x,dz=player.z-n.z;if(Math.hypot(dx,dz)<3.2){player.speed*=.965;player.x+=Math.sign(dx||1)*.025}}
- const speedFov=camMode===1?76:62+Math.min(12,Math.abs(player.speed)*.18);camera.fov=THREE.MathUtils.damp(camera.fov,speedFov,.9,dt);camera.updateProjectionMatrix();const driftShake=keys.Space?Math.min(.11,Math.abs(player.steer)*.1):0;
+ const speedFov=camMode===1?Math.min(100,settings.fov+14):settings.fov+Math.min(12,Math.abs(player.speed)*.18);camera.fov=THREE.MathUtils.damp(camera.fov,speedFov,.9,dt);camera.updateProjectionMatrix();const driftShake=keys.Space?Math.min(.11,Math.abs(player.steer)*.1):0;
  if(camMode===1){const forwardX=Math.sin(player.yaw),forwardZ=Math.cos(player.yaw);camera.position.lerp(new THREE.Vector3(player.x+forwardX*.28,1.55+driftShake,player.z+forwardZ*.28),.24);camera.rotation.set(0,player.yaw+Math.PI,0);cockpit.visible=true;wheel.rotation.z=THREE.MathUtils.damp(wheel.rotation.z,-player.steer*.42,8,dt)}
  else{cockpit.visible=false;camera.position.lerp(new THREE.Vector3(player.x+Math.sin(player.yaw)*-10,6.2+driftShake,player.z+Math.cos(player.yaw)*-12),.10);camera.lookAt(player.x,1,player.z+2)}
  $('speed').textContent=Math.round(Math.abs(player.speed)*3.6)+' km/h';$('score').textContent=Math.floor(total).toLocaleString('de-DE');renderer.render(scene,camera)}
