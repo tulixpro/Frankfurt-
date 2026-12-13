@@ -80,6 +80,8 @@ for(let z=-900;z<=900;z+=38){
 const signalRed=new THREE.MeshStandardMaterial({color:0xff243c,emissive:0xff1025,emissiveIntensity:2.1});
 const signalAmber=new THREE.MeshStandardMaterial({color:0xffb52e,emissive:0xff8a00,emissiveIntensity:1.6});
 const signalGreen=new THREE.MeshStandardMaterial({color:0x36ed91,emissive:0x00b95c,emissiveIntensity:1.8});
+const trafficSignals=[];
+let junctionIndex=0;
 for(let z=-855;z<=855;z+=190){
  for(const x of [-108,108]){
   for(const side of [-1,1]){
@@ -87,9 +89,11 @@ for(let z=-855;z<=855;z+=190){
    const post=new THREE.Mesh(new THREE.CylinderGeometry(.11,.15,5.8,10),lampMetal);post.position.set(px,2.9,z+side*15);scene.add(post);
    const arm=new THREE.Mesh(new THREE.BoxGeometry(3.2,.13,.13),lampMetal);arm.position.set(px+side*1.35,5.55,z+side*15);scene.add(arm);
    const housing=new THREE.Mesh(new THREE.BoxGeometry(.48,1.22,.42),mat(0x111923,.5,.5));housing.position.set(px+side*2.65,4.85,z+side*15);scene.add(housing);
-   [signalRed,signalAmber,signalGreen].forEach((m,i)=>{const bulb=new THREE.Mesh(new THREE.CircleGeometry(.145,14),m);bulb.position.set(px+side*2.65,5.25-i*.4,z+side*14.77);scene.add(bulb)});
+   const bulbs=[signalRed,signalAmber,signalGreen].map((m,i)=>{const bulb=new THREE.Mesh(new THREE.CircleGeometry(.145,14),m);bulb.position.set(px+side*2.65,5.25-i*.4,z+side*14.77);scene.add(bulb);return bulb});
+   trafficSignals.push({bulbs,offset:junctionIndex*1.7+(side>0?0:0.15)});
   }
  }
+ junctionIndex++;
 }
 // Blocks, street lamps and simple city skyline
 for(let i=0;i<360;i++){const side=i%2?1:-1,z=-980+Math.floor(i/2)*5.45;if(Math.abs(((z+855+95)%190)-95)<17)continue;const w=5+Math.random()*12,h=8+Math.random()*34,d=5+Math.random()*9;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x18263b,0x273044,0x172b3b,0x342b3b][i%4],.82,.12));b.position.set(side*(40+Math.random()*22),h/2-.1,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);const winmat=new THREE.MeshStandardMaterial({color:0x7bbce9,emissive:[0x183e70,0x6a2c72,0x154e58][i%3],emissiveIntensity:1.6,roughness:.25});for(let yy=2;yy<h-1;yy+=3)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2){let win=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.06),winmat);win.position.set(b.position.x+xx,yy,z+d/2+.04);scene.add(win)}}
@@ -159,7 +163,11 @@ function updateCar(c,dt,isPlayer){
  c.root.position.set(c.x,0,c.z);c.wheels.forEach(w=>{w.wg.children[0].rotation.x+=c.speed*dt*1.8});
  for(const s of c.smoke){if(s.userData.live){s.visible=true;s.userData.life-=dt*1.15;s.position.y+=dt*.8;s.scale.multiplyScalar(1+dt*.75);s.material.opacity=Math.max(0,s.userData.life*.28);if(s.userData.life<=0){s.userData.live=false;s.visible=false}}}
 }
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if($('garage').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=Math.random()<.45?(Math.random()<.5?-1:1)*(8+Math.random()*12):(Math.random()<.5?-1:1)*(96+Math.random()*24);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
+ // Automatic traffic-light cycle: green 6s, amber 1.5s, red 6s.
+ const signalCycle=13.5;
+ for(const signal of trafficSignals){const phase=((now/1000+signal.offset)%signalCycle+signalCycle)%signalCycle;const state=phase<6?2:(phase<7.5?1:0);signal.bulbs.forEach((bulb,i)=>{bulb.visible=i===state})}
+ if($('garage').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=Math.random()<.45?(Math.random()<.5?-1:1)*(8+Math.random()*12):(Math.random()<.5?-1:1)*(96+Math.random()*24);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
  // soft vehicle-to-vehicle bumping, no pedestrian collision gameplay
  for(const n of npcCars){const dx=player.x-n.x,dz=player.z-n.z;if(Math.hypot(dx,dz)<3.2){player.speed*=.965;player.x+=Math.sign(dx||1)*.025}}
  const speedFov=62+Math.min(12,Math.abs(player.speed)*.18);camera.fov=THREE.MathUtils.damp(camera.fov,speedFov,.9,dt);camera.updateProjectionMatrix();const driftShake=keys.Space?Math.min(.11,Math.abs(player.steer)*.1):0;camera.position.lerp(new THREE.Vector3(player.x+Math.sin(player.yaw)*-10,camMode?2.3:6.2+driftShake,player.z+Math.cos(player.yaw)*-12),.10);camera.lookAt(player.x,1,player.z+2);
