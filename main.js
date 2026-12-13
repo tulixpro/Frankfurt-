@@ -101,10 +101,12 @@ ipcMain.handle('snipz:install-update', async (event) => {
     throw new Error('Update-Prüfung fehlgeschlagen. Die Datei wurde nicht gestartet.');
   }
   await fs.promises.writeFile(tempInstaller, data, { mode: 0o700 });
-  const child = spawn(tempInstaller, [], { detached: true, stdio: 'ignore' });
-  child.once('error', async (err) => { try { await fs.promises.unlink(tempInstaller); } catch {} });
-  child.unref();
-  await fs.promises.writeFile(versionFile(), JSON.stringify({ version: release.version }, null, 2), 'utf8');
+  const child = spawn(tempInstaller, [], { detached: false, stdio: 'ignore' });
+  child.once('error', async () => { try { await fs.promises.unlink(tempInstaller); } catch {} });
+  child.once('close', async (code) => {
+    if (code === 0) await fs.promises.writeFile(versionFile(), JSON.stringify({ version: release.version }, null, 2), 'utf8').catch(() => {});
+    try { await fs.promises.unlink(tempInstaller); } catch {}
+  });
   return true;
 });
 
