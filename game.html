@@ -66,7 +66,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 <div id="toast"></div>
 <div id="help" class="panel muted">WASD / XBOX: fahren · Begleiter in Garage auswählen · A: Handbremse · B: Garage · Y: Kamera · START: Settings · T: Assistent · N: Neon · R: Reset</div>
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import * as THREE from "/node_modules/three/build/three.module.js";
 (()=>{
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050914);scene.fog=new THREE.Fog(0x080d1b,65,260);
