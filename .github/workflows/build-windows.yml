@@ -30,6 +30,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Apply non-breaking dependency security fixes
+        run: npm audit fix
       - name: Check dependency advisories
         run: npm audit --audit-level=high
       - name: Build SNIPZ Launcher installer
