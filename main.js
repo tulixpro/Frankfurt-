@@ -1,17 +1,12 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const root = __dirname;
-const mime = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json',
-  '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg', '.wav': 'audio/wav'
-};
-let server, launcherWindow, gameWindow, baseUrl;
+const INSTALL_GAME_URL = 'https://github.com/tulixpro/Frankfurt-/actions';
+const GAME_EXE_NAME = 'Frankfurt Life Game.exe';
+let server;
 
 function startLocalServer() {
   return new Promise((resolve, reject) => {
@@ -24,7 +19,11 @@ function startLocalServer() {
       if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end('Forbidden'); return; }
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(err.code === 'ENOENT' ? 404 : 500).end('Not found'); return; }
-        res.writeHead(200, { 'Content-Type': mime[path.extname(file).toLowerCase()] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
+        res.writeHead(200, {
+          'Content-Type': path.extname(file).toLowerCase() === '.html' ? 'text/html; charset=utf-8' : 'application/octet-stream',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'self'; img-src 'self' https://images.unsplash.com data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        });
         res.end(data);
       });
     });
@@ -33,25 +32,38 @@ function startLocalServer() {
   });
 }
 
-async function launchGame() {
-  if (gameWindow && !gameWindow.isDestroyed()) { gameWindow.focus(); return true; }
-  gameWindow = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 960, minHeight: 600,
-    backgroundColor: '#080d16', autoHideMenuBar: true, title: 'Frankfurt Life',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
-  });
-  gameWindow.on('closed', () => { gameWindow = null; });
-  gameWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  await gameWindow.loadURL(baseUrl + '/game.html');
-  return true;
+function isTrustedLauncher(event) {
+  return event.senderFrame && event.senderFrame.url.startsWith('http://127.0.0.1:');
 }
 
+ipcMain.handle('snipz:install-game', async (event) => {
+  if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
+  const result = await shell.openExternal(INSTALL_GAME_URL);
+  if (result) throw new Error(result);
+  return true;
+});
+
+ipcMain.handle('snipz:play-game', async (event) => {
+  if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
+  const selected = await dialog.showOpenDialog({
+    title: 'Frankfurt Life auswählen',
+    buttonLabel: 'Spiel starten',
+    properties: ['openFile'],
+    filters: [{ name: 'Frankfurt Life Game', extensions: ['exe'] }]
+  });
+  if (selected.canceled || !selected.filePaths[0]) return false;
+  const gamePath = selected.filePaths[0];
+  if (path.basename(gamePath).toLowerCase() !== GAME_EXE_NAME.toLowerCase() || !fs.existsSync(gamePath)) {
+    throw new Error('Bitte die installierte Datei "' + GAME_EXE_NAME + '" auswählen.');
+  }
+  const error = await shell.openPath(gamePath);
+  if (error) throw new Error(error);
+  return true;
+});
+
 async function createWindow() {
-  baseUrl = await startLocalServer();
-  launcherWindow = new BrowserWindow({
+  const baseUrl = await startLocalServer();
+  const win = new BrowserWindow({
     width: 1320, height: 850, minWidth: 760, minHeight: 620,
     backgroundColor: '#090b10', autoHideMenuBar: true, title: 'SNIPZ Launcher',
     webPreferences: {
@@ -59,19 +71,17 @@ async function createWindow() {
       contextIsolation: true, nodeIntegration: false, sandbox: true
     }
   });
-  launcherWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://github.com/')) shell.openExternal(url);
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url === INSTALL_GAME_URL || url.startsWith('https://github.com/tulixpro/Frankfurt-/')) shell.openExternal(url);
     return { action: 'deny' };
   });
-  await launcherWindow.loadURL(baseUrl + '/launcher.html');
+  await win.loadURL(baseUrl + '/launcher.html');
 }
 
-ipcMain.handle('snipz:launch-game', launchGame);
 app.whenReady().then(createWindow).catch((error) => {
   console.error('SNIPZ Launcher error:', error);
   app.quit();
 });
-app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 app.on('window-all-closed', () => {
   if (server) server.close();
   if (process.platform !== 'darwin') app.quit();
