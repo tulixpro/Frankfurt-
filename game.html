@@ -148,9 +148,10 @@ for(let i=0;i<760;i++){const side=i%2?1:-1,z=-2460+Math.floor(i/2)*6.5;if(Math.a
 for(let z=-2460;z<2480;z+=28)for(const x of [-31,31]){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,6,8),mat(0x252b31));pole.position.set(x,3,z);scene.add(pole);let lamp=new THREE.PointLight(x<0?0x28bfff:0xff3f9b,2.2,22);lamp.position.set(x,5.8,z);scene.add(lamp)}
 // Optional high-detail vehicle meshes. Add licensed GLB files in assets/cars/ using these filenames.
 const gltfLoader = new GLTFLoader();
+// Extern gehostetes CC0-Modell: generischer Low-Poly-Sportwagen von Mint.
+// Das Modell ist ein echter GLB-Download, keine prozedurale Box-Geometrie.
 const detailedCarAssets = {
- e30:'assets/cars/e30.glb', e36:'assets/cars/e36.glb', e92:'assets/cars/e92.glb',
- g80:'assets/cars/g80.glb', m5:'assets/cars/m5.glb', supra:'assets/cars/supra.glb'
+ supra:'https://cdn.mint.gg/owned-artifacts/76c31c1415dd386629ca07d8f63d2771aa40b6938e305299968ad1f9ae8fc3b2'
 };
 function loadDetailedCar(car){
  const assetPath=detailedCarAssets[car.type];
