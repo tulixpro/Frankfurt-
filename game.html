@@ -36,6 +36,10 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
  <div class="field"><label for="stance">Stance-Setup</label><select id="stance"><option value="street">Street / OEM+</option><option value="stance" selected>Static Stance</option><option value="track">Track / tief</option></select></div>
  <div class="field"><label for="fitment">Felgen-Fitment</label><input id="fitment" type="range" min="0" max="18" value="10"></div>
  <div class="field"><label for="power">Drift-Setup</label><input id="power" type="range" min="1" max="10" value="7"></div>
+
+ <div class="field" style="display:block"><label for="followCars">Autos, die dir folgen (Mehrfachauswahl)</label><select id="followCars" multiple size="5" style="width:100%;margin-top:7px"><option value="supra">Supra RTR-Style</option><option value="bmw">Bavaria M Drift Coupe</option><option value="silvia">Silvia S15 Street Drift</option><option value="rx7">Rotary RX Drift</option><option value="mustang">V8 Drift Spec</option><option value="350z">Nissan Z Drift</option><option value="e46">E46 M Drift</option><option value="gt86">GT86 Street Slide</option><option value="rx8">Rotary RX-8</option><option value="lancer">Rally Evo Drift</option><option value="challenger">Muscle Drift SRT</option><option value="m4">M4 Competition Drift</option><option value="e30">Bavaria E30 Classic</option><option value="e36">Bavaria E36 Coupe</option><option value="e92">Bavaria E92 M3</option><option value="g80">Bavaria G80 M4</option><option value="m5">Bavaria M5 Touring</option></select><div class="muted">Strg (PC) oder Mehrfachauswahl antippen (Mobil).</div></div>
+ <div class="actions"><button id="startFollow">Ausgewählte Autos folgen lassen</button><button id="stopFollow">Folgen stoppen</button></div>
+ <div class="muted" id="followStatus">Noch keine Begleiter aktiv.</div>
  <div class="actions"><button id="apply">Auto spawnen</button><button id="close">Weiterfahren</button></div>
  <p class="muted">Alle 17 Fahrzeuge sind sofort kostenlos verfügbar. Wähle ein Auto und klicke auf „Auto spawnen“ – kein Geld, keine Freischaltungen. Eigene Motorsport-inspirierte Designs; keine offiziellen Team-Lackierungen.</p>
 </div>
@@ -43,7 +47,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 <div id="photoHint">FOTOMODUS · Maus ziehen = Kamera drehen · Mausrad = Zoom · P = Beenden</div>
 <div id="photoPanel"><b>FOTOMODUS</b><div class="field"><label for="photoDistance">Kameraabstand</label><input id="photoDistance" type="range" min="3" max="24" value="10"></div><div class="field"><label for="photoHeight">Kamerahöhe</label><input id="photoHeight" type="range" min="1" max="12" value="4"></div><div class="field"><label for="photoFov">Sichtfeld</label><input id="photoFov" type="range" min="25" max="85" value="48"></div><div class="actions"><button id="photoReset">Kamera zurücksetzen</button><button id="photoShot">Screenshot speichern</button><button id="photoClose">Fotomodus schließen</button></div><p class="muted">Ziehe mit gedrückter Maustaste über das Bild, um die Kamera frei um dein Auto zu bewegen.</p></div>
 <div id="toast"></div>
-<div id="help" class="panel muted">WASD / XBOX: fahren · A: Handbremse · B: Garage · Y: Kamera · START: Settings · T: Assistent · N: Neon · R: Reset</div>
+<div id="help" class="panel muted">WASD / XBOX: fahren · Begleiter in Garage auswählen · A: Handbremse · B: Garage · Y: Kamera · START: Settings · T: Assistent · N: Neon · R: Reset</div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
@@ -293,11 +297,39 @@ let selected='supra',player=makeCar(0x19a9e8,'supra');scene.add(player.root);pla
 // XXL drift parks with neon borders and cone slalom sections
 const driftPadMat=mat(0x171f2d,.24,.35);
 for(let i=0;i<13;i++){const z=-1800+i*300,cx=i%2?104:-104;const pad=new THREE.Mesh(new THREE.PlaneGeometry(150,145),driftPadMat);pad.rotation.x=-Math.PI/2;pad.position.set(cx,-.035,z);scene.add(pad);for(const dz of [-72,72]){const strip=new THREE.Mesh(new THREE.BoxGeometry(150,.045,1.2),mat(i%2?0x1b9dff:0xff3d9d,.25,.5));strip.position.set(cx,.02,z+dz);scene.add(strip)}const access=new THREE.Mesh(new THREE.PlaneGeometry(42,95),asphalt);access.rotation.x=-Math.PI/2;access.position.set(cx/2,-.025,z-112);scene.add(access);for(let j=0;j<9;j++){const cone=new THREE.Mesh(new THREE.CylinderGeometry(.15,.32,.7,6),mat(0xff6a28));cone.position.set(cx-64+j*16,.35,z-54);scene.add(cone)}}
-const npcCars=[];for(let i=0;i<14;i++){const n=makeCar([0xff4b87,0xffc247,0x58d68d,0x9b83ff,0xe6e8ed,0x3487c9,0xd66c35][i%7],['silvia','bmw','rx7','mustang','350z','e46','gt86','rx8','lancer','challenger','m4','e30','e36','e92','g80','m5'][i%16],true);n.lane=i<6?(i%2?9:-9):(i%2?((i%4===1)?-96:120):((i%4===0)?96:-120));n.trafficSpeed=9+(i%5)*2.1;n.root.position.set(n.lane,0,-28-i*25);n.z=n.root.position.z;n.x=n.lane;n.yaw=0;scene.add(n.root);npcCars.push(n)}
+const followerCars=[];\nconst npcCars=[];for(let i=0;i<14;i++){const n=makeCar([0xff4b87,0xffc247,0x58d68d,0x9b83ff,0xe6e8ed,0x3487c9,0xd66c35][i%7],['silvia','bmw','rx7','mustang','350z','e46','gt86','rx8','lancer','challenger','m4','e30','e36','e92','g80','m5'][i%16],true);n.lane=i<6?(i%2?9:-9):(i%2?((i%4===1)?-96:120):((i%4===0)?96:-120));n.trafficSpeed=9+(i%5)*2.1;n.root.position.set(n.lane,0,-28-i*25);n.z=n.root.position.z;n.x=n.lane;n.yaw=0;scene.add(n.root);npcCars.push(n)}
 const smokeMat=new THREE.MeshBasicMaterial({color:0xd9e0e5,transparent:true,opacity:.34,depthWrite:false});
 function puff(car){for(const s of car.smoke){if(!s.userData.live){s.userData.live=true;s.position.set(car.root.position.x+(Math.random()-.5)*1.5,.22,car.root.position.z+1.35);s.scale.setScalar(.3+Math.random()*.25);s.userData.life=1;return}}}
 for(const c of [player,...npcCars])for(let i=0;i<34;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),smokeMat.clone());s.visible=false;scene.add(s);c.smoke.push(s)}
 
+function updateFollower(c,index,dt){
+ const side=(index%2?1:-1)*(2.8+Math.floor(index/2)*1.25),back=7+Math.floor(index/2)*5;
+ const phase=performance.now()*.001+index*1.7;
+ const weave=Math.sin(phase*1.25)*1.8;
+ const targetX=player.x+Math.cos(player.yaw)*side+Math.sin(player.yaw)*(back)+Math.cos(player.yaw)*weave;
+ const targetZ=player.z-Math.cos(player.yaw)*back+Math.sin(player.yaw)*side-Math.sin(player.yaw)*weave;
+ const dx=targetX-c.x,dz=targetZ-c.z,dist=Math.hypot(dx,dz);
+ const desiredYaw=Math.atan2(dx,dz),yawDiff=Math.atan2(Math.sin(desiredYaw-c.yaw),Math.cos(desiredYaw-c.yaw));
+ c.yaw+=THREE.MathUtils.clamp(yawDiff,-2.1*dt,2.1*dt);
+ const targetSpeed=THREE.MathUtils.clamp(Math.abs(player.speed)+Math.min(10,dist*1.1),8,Math.max(14,Math.abs(player.speed)+12));
+ c.speed=THREE.MathUtils.damp(c.speed,targetSpeed,dist>18?2.8:4.5,dt);
+ const driftWave=Math.sin(phase*1.8+index)*.16;
+ c.x+=Math.sin(c.yaw)*c.speed*dt+Math.cos(c.yaw)*driftWave*c.speed*dt;
+ c.z+=Math.cos(c.yaw)*c.speed*dt-Math.sin(c.yaw)*driftWave*c.speed*dt;
+ c.root.position.set(c.x,0,c.z);c.root.rotation.y=c.yaw;
+ c.wheels.forEach(w=>{w.wg.children[0].rotation.x+=c.speed*dt*1.8});
+ if(Math.abs(driftWave)>.105&&c.speed>9&&Math.random()<.32)puff(c);
+ for(const sm of c.smoke){if(sm.userData.live){sm.visible=true;sm.userData.life-=dt*1.15;sm.position.y+=dt*.8;sm.scale.multiplyScalar(1+dt*.75);sm.material.opacity=Math.max(0,sm.userData.life*.28);if(sm.userData.life<=0){sm.userData.live=false;sm.visible=false}}}
+}
+function setFollowers(){
+ followerCars.forEach(c=>{scene.remove(c.root);c.smoke.forEach(sm=>scene.remove(sm))});followerCars.length=0;
+ const selectedTypes=Array.from($('followCars').selectedOptions).map(o=>o.value);
+ selectedTypes.forEach((type,i)=>{const c=makeCar([0xff4b87,0xffc247,0x58d68d,0x9b83ff,0xe6e8ed,0x3487c9,0xd66c35][i%7],type,true);c.x=player.x+(i%2?4:-4);c.z=player.z-12-i*5;c.speed=Math.abs(player.speed);c.yaw=player.yaw;c.root.position.set(c.x,0,c.z);addCarSkin(c,['racing','midnight','drift','retro'][i%4]);for(let k=0;k<34;k++){const sm=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),smokeMat.clone());sm.visible=false;scene.add(sm);c.smoke.push(sm)}scene.add(c.root);followerCars.push(c)});
+ $('followStatus').textContent=selectedTypes.length?selectedTypes.length+' Begleiter folgen dir und driften mit.':'Keine Autos ausgewählt.';
+ toast(selectedTypes.length?selectedTypes.length+' Begleiter gestartet':'Bitte erst Autos auswählen');
+}
+$('startFollow').onclick=setFollowers;
+$('stopFollow').onclick=()=>{followerCars.forEach(c=>{scene.remove(c.root);c.smoke.forEach(sm=>scene.remove(sm))});followerCars.length=0;$('followStatus').textContent='Folgen gestoppt.';toast('Begleiter gestoppt')};
 function makePed(x,z,index){
  const g=new THREE.Group(),skin=mat([0xd4a17e,0x9b6b4c,0xe0b28c,0x704b38][index%4]),shirt=mat([0x315b8c,0x9b3d42,0x3e765e,0xb08a3d,0x554b83][index%5]),pants=mat([0x202c3b,0x343b47,0x171d28][index%3]),shoe=mat(0x17191d);
  const torso=new THREE.Mesh(new THREE.BoxGeometry(.48,.68,.27),shirt);torso.position.y=1.12;g.add(torso);
@@ -377,7 +409,7 @@ function updateCar(c,dt,isPlayer){
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
  // Coordinated automatic traffic-light cycle.
  for(const signal of trafficSignals){const state=signalState(now/1000,signal.offset);signal.bulbs.forEach((bulb,i)=>{bulb.visible=i===state})}
- pollGamepad();if(!photoMode&&$('garage').style.display!=='block'&&$('settings').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=Math.random()<.45?(Math.random()<.5?-1:1)*(8+Math.random()*12):(Math.random()<.5?-1:1)*(96+Math.random()*24);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
+ pollGamepad();if(!photoMode&&$('garage').style.display!=='block'&&$('settings').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});followerCars.forEach((c,i)=>updateFollower(c,i,dt));npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=Math.random()<.45?(Math.random()<.5?-1:1)*(8+Math.random()*12):(Math.random()<.5?-1:1)*(96+Math.random()*24);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
  // soft vehicle-to-vehicle bumping, no pedestrian collision gameplay
  for(const n of npcCars){const dx=player.x-n.x,dz=player.z-n.z;if(Math.hypot(dx,dz)<3.2){player.speed*=.965;player.x+=Math.sign(dx||1)*.025}}
  const speedFov=camMode===1?Math.min(100,settings.fov+14):settings.fov+Math.min(18,Math.abs(player.speed)*.28);camera.fov=THREE.MathUtils.damp(camera.fov,speedFov,.9,dt);camera.updateProjectionMatrix();const driftShake=keys.Space?Math.min(.11,Math.abs(player.steer)*.1):0;
