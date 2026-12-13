@@ -1,4 +1,4 @@
-name: Build Frankfurt Life for Windows
+name: Build SNIPZ Launcher and Frankfurt Life for Windows
 
 on:
   workflow_dispatch:
@@ -6,8 +6,12 @@ on:
     branches: [main]
     paths:
       - 'game.html'
+      - 'launcher.html'
       - 'main.js'
+      - 'game-main.js'
+      - 'preload.js'
       - 'package.json'
+      - 'game-builder.json'
       - 'assets/**'
       - '.github/workflows/build-windows.yml'
 
@@ -26,12 +30,21 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Build Windows EXE
-        run: npm run dist
-      - name: Upload EXE
+      - name: Build SNIPZ Launcher installer
+        run: npm run dist:launcher
+      - name: Build Frankfurt Life Game installer
+        run: npm run dist:game
+      - name: Upload launcher installer
         uses: actions/upload-artifact@v4
         with:
-          name: Frankfurt-Life-Windows
-          path: release/*.exe
+          name: SNIPZ-Launcher-Windows
+          path: release-launcher/*.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload game installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Frankfurt-Life-Game-Windows
+          path: release-game/*.exe
           if-no-files-found: error
           retention-days: 30
