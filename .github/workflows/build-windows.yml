@@ -30,21 +30,28 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Check dependency advisories
+        run: npm audit --audit-level=high
       - name: Build SNIPZ Launcher installer
         run: npm run dist:launcher
       - name: Build Frankfurt Life Game installer
         run: npm run dist:game
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          Get-FileHash release-launcher/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Out-File release-launcher/SHA256SUMS.txt -Encoding ascii
+          Get-FileHash release-game/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Out-File release-game/SHA256SUMS.txt -Encoding ascii
       - name: Upload launcher installer
         uses: actions/upload-artifact@v4
         with:
           name: SNIPZ-Launcher-Windows
-          path: release-launcher/*.exe
+          path: release-launcher/*
           if-no-files-found: error
           retention-days: 30
       - name: Upload game installer
         uses: actions/upload-artifact@v4
         with:
           name: Frankfurt-Life-Game-Windows
-          path: release-game/*.exe
+          path: release-game/*
           if-no-files-found: error
           retention-days: 30
