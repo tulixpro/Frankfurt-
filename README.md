@@ -13,10 +13,15 @@ Ein eigenständiges Open-World-Fahrspiel-Projekt mit klassischem PS2-Ära-Sandbo
 - Ladebildschirm und Speichersystem
 
 ## Projektstatus
-Dieses Repository war bei Beginn leer. Dieser Commit legt zunächst die Projektbeschreibung und den Entwicklungsplan an. Der bisherige HTML-Prototyp ist noch kein nativer Windows-Build und wurde hier noch nicht als vollständiger Quellcode importiert.
+Ein erster spielbarer 3D-Drift-Prototyp liegt jetzt in `game.html`. Er nutzt Three.js über ein CDN und benötigt beim Start eine Internetverbindung. Es ist ein Browser-Prototyp, noch kein nativer Windows-Build. Die Darstellung, Fahrzeugmodelle und KI sind einfache Platzhalter und müssen weiter ausgebaut und im Browser getestet werden.
+
+## Starten
+1. `game.html` herunterladen oder im Browser öffnen.
+2. Für die 3D-Bibliothek Three.js ist eine Internetverbindung erforderlich.
+3. Steuerung: WASD/Pfeiltasten fahren, Leertaste Handbremse, G Garage, N Neon, R Reset, C Kamera.
 
 ## Nächste Schritte
-1. Quellcode und Assets als nachvollziehbare Projektstruktur importieren.
+1. Projekt in Module aufteilen und eigene Modelle/Audio/Assets ergänzen.
 2. Fahrphysik und Drift-System stabilisieren.
 3. Stadt in befahrbare Bezirke aufteilen und Weltgrenzen/Streaming ergänzen.
 4. Shop, Bank, Missionen, Speichern und UI integrieren.
