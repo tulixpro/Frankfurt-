@@ -209,10 +209,39 @@ function addCarSkin(car,skinId){
 function makeCar(color=0x16a8e8,type='supra',npc=false){
  const root=new THREE.Group(),body=new THREE.Group(),modelSlot=new THREE.Group();root.add(body,modelSlot);const paint=mat(color,.28,.58),dark=mat(0x111820,.35,.3);
  const length=({mustang:4.7,challenger:4.9,'350z':4.35,e46:4.45,gt86:4.2,rx8:4.4,lancer:4.5,m4:4.55,e30:4.25,e36:4.35,e92:4.55,g80:4.8,m5:5.0,supra:4.35,bmw:4.45,silvia:4.25,rx7:4.25}[type]||4.3),width=({mustang:2.12,challenger:2.18,m4:2.08,bmw:2.05,e46:2.02,e30:1.78,e36:1.82,e92:1.9,g80:1.95,m5:1.94}[type]||1.98);
- const base=new THREE.Mesh(new THREE.BoxGeometry(width,.48,length),paint);base.position.y=.72;base.castShadow=true;body.add(base);
- const hood=new THREE.Mesh(new THREE.BoxGeometry(width*.94,.2,length*.32),paint);hood.position.set(0,.99,-length*.29);body.add(hood);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(width*.78,.62,length*.43),glass);cabin.position.set(0,1.17,.12);cabin.castShadow=true;body.add(cabin);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(width*.72,.1,length*.3),paint);roof.position.set(0,1.5,.12);body.add(roof);
+ // Smooth lofted body shells replace the old cuboid body, hood and cabin.
+ function loftShell(sections,material,radial=20){
+  const vertices=[],indices=[];
+  sections.forEach(([z,halfW,bottom,top,round=1],i)=>{
+   for(let j=0;j<=radial;j++){
+    const a=j/radial*Math.PI*2, sn=Math.sin(a), cs=Math.cos(a);
+    const y=bottom+(top-bottom)*(cs>0?Math.pow(cs,round):0);
+    const x=halfW*sn;
+    vertices.push(x,y,z);
+   }
+  });
+  for(let i=0;i<sections.length-1;i++)for(let j=0;j<radial;j++){
+   const a=i*(radial+1)+j,b=a+radial+1;
+   indices.push(a,b,a+1,b,b+1,a+1);
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;body.add(mesh);return mesh;
+ }
+ loftShell([
+  [-length*.52,width*.31,.53,.88,.8],[-length*.44,width*.47,.49,1.02,.8],
+  [-length*.27,width*.50,.46,1.08,.72],[0,width*.49,.45,1.04,.72],
+  [length*.30,width*.50,.46,1.02,.75],[length*.46,width*.45,.5,.96,.8],
+  [length*.52,width*.28,.57,.88,.9]
+ ],paint,24);
+ // Rounded fastback cabin with sloped windshield and rear glass profile.
+ loftShell([
+  [-length*.25,width*.34,1.00,1.12,.8],[-length*.14,width*.37,1.00,1.48,.9],
+  [length*.02,width*.36,1.00,1.57,.95],[length*.20,width*.33,1.00,1.48,.9],
+  [length*.30,width*.25,1.00,1.12,.8]
+ ],glass,20);
+ // Subtle painted roof crown sits above the glazing.
+ const roofCrown=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),paint);
+ roofCrown.scale.set(width*.32,.085,length*.155);roofCrown.position.set(0,1.485,.015);body.add(roofCrown);
  // Distinct fictional drift builds: vented muscle hoods, compact coupes and rally-inspired aero.
  if(['mustang','challenger','lancer','m4'].includes(type)){const scoop=new THREE.Mesh(new THREE.BoxGeometry(width*.34,.13,length*.19),dark);scoop.position.set(0,1.12,-length*.29);body.add(scoop)}
  if(['silvia','rx7','350z','gt86','rx8'].includes(type)){const lowWing=new THREE.Mesh(new THREE.BoxGeometry(width*1.12,.07,.38),dark);lowWing.position.set(0,1.38,length*.42);body.add(lowWing)}
@@ -227,7 +256,7 @@ function makeCar(color=0x16a8e8,type='supra',npc=false){
   const caliper=new THREE.Mesh(new THREE.BoxGeometry(.11,.23,.09),mat(0xb72d38,.42,.3));caliper.position.set(x*.17,.12,0);wg.add(caliper);
   for(let spoke=0;spoke<10;spoke++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.22,.045),rim);bar.position.set(x*.19,Math.sin(spoke*Math.PI/5)*.105,Math.cos(spoke*Math.PI/5)*.105);bar.rotation.x=-spoke*Math.PI/5;wg.add(bar)}
   wheels.push({wg,x,z});
-  const flare=new THREE.Mesh(new THREE.BoxGeometry(.22,.62,1.12),paint);flare.position.set(x*(width*.55),.82,z*1.25);body.add(flare);
+  const flare=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),paint);flare.scale.set(.16,.34,.62);flare.position.set(x*(width*.55),.79,z*1.25);body.add(flare);
  }
  if(['bmw','e46','e30','e36','e92','g80','m5','m4'].includes(type)){
   const grilleMat=mat(0x080d13,.32,.4);
