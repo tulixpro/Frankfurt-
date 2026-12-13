@@ -1,0 +1,37 @@
+{
+  "name": "frankfurt-life",
+  "version": "1.0.0",
+  "description": "Frankfurt Life - Night Run Drift City",
+  "main": "main.js",
+  "author": "Snipz Studios",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "studio.snipz.frankfurtlife",
+    "productName": "Frankfurt Life",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "game.html",
+      "main.js",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    }
+  }
+}
