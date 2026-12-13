@@ -16,7 +16,7 @@ on:
       - '.github/workflows/build-windows.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -40,7 +40,10 @@ jobs:
         shell: pwsh
         run: |
           Get-FileHash release-launcher/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Out-File release-launcher/SHA256SUMS.txt -Encoding ascii
-          Get-FileHash release-game/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Out-File release-game/SHA256SUMS.txt -Encoding ascii
+          Get-FileHash release-game/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  Frankfurt-Life-Game-Setup.exe" } | Out-File release-game/SHA256SUMS.txt -Encoding ascii
+          $gameInstaller = Get-ChildItem release-game/*.exe | Select-Object -First 1
+          Copy-Item $gameInstaller.FullName release-game/Frankfurt-Life-Game-Setup.exe -Force
+          Get-FileHash release-game/Frankfurt-Life-Game-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  Frankfurt-Life-Game-Setup.exe" } | Out-File release-game/SHA256SUMS.txt -Encoding ascii
       - name: Upload launcher installer
         uses: actions/upload-artifact@v4
         with:
@@ -55,3 +58,16 @@ jobs:
           path: release-game/*
           if-no-files-found: error
           retention-days: 30
+      - name: Publish latest game update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: frankfurt-life-latest
+          name: Frankfurt Life - Latest Game Update
+          body: |
+            Automatisches Game-Update für den SNIPZ Launcher.
+            Build: ${{ github.sha }}
+          files: |
+            release-game/Frankfurt-Life-Game-Setup.exe
+            release-game/SHA256SUMS.txt
+          make_latest: false
+          fail_on_unmatched_files: true
