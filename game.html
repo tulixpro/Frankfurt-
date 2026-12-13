@@ -37,7 +37,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
  <p class="muted">Eigene, von Drift-Motorsport inspirierte Designs; keine offiziellen Team-Lackierungen.</p>
 </div>
 <div id="toast"></div>
-<div id="help" class="panel muted">WASD: fahren · Leertaste: Handbremse/Drift · T: Drift-Assistent · G: Garage · N: Neon · R: Reset · C: Kamera · XXL DRIFT CITY</div>
+<div id="help" class="panel muted">WASD: fahren · Leertaste: Handbremse/Drift · T: Drift-Assistent · G: Garage · N: Neon · R: Reset · C: Kamera/Ego · XXL DRIFT CITY</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -101,6 +101,23 @@ for(let z=-855;z<=855;z+=190){
   trafficSignals.push({bulbs,offset});
  }
 }
+// More detailed urban blocks beside the parallel avenues: façades, shopfronts, balconies and rooftop details.
+for(let side of [-1,1])for(let i=0;i<34;i++){
+ const z=-930+i*56;if(junctions.some(j=>Math.abs(j.z-z)<29))continue;
+ const x=side*(132+Math.random()*9),w=14+Math.random()*9,h=12+Math.random()*31,d=19+Math.random()*12;
+ const building=new THREE.Group();building.position.set(x,0,z);
+ const shell=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x343b49,0x4b4650,0x263c4b,0x665b50][i%4],.82,.12));shell.position.y=h/2;building.add(shell);
+ const facadeX=-side*(w/2+.035);
+ for(let y=2.2;y<h-1.2;y+=3.1)for(let k=-d/2+2;k<d/2-1;k+=3.2){
+  const windowMesh=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,1.55),new THREE.MeshStandardMaterial({color:0x9ac9e8,emissive:i%3===0?0x274c75:0x111f36,emissiveIntensity:1.05,roughness:.22}));
+  windowMesh.position.set(facadeX,y,k);building.add(windowMesh);
+  if(i%4===0){const balcony=new THREE.Mesh(new THREE.BoxGeometry(.42,.08,1.9),mat(0x8996a3,.55,.65));balcony.position.set(facadeX-side*.22,y-.72,k);building.add(balcony)}
+ }
+ const shop=new THREE.Mesh(new THREE.BoxGeometry(.1,2.4,d*.66),mat(0x172b3b,.3,.45));shop.position.set(facadeX,1.35,0);building.add(shop);
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(.18,.48,d*.7),new THREE.MeshStandardMaterial({color:i%2?0x27baff:0xff4d9d,emissive:i%2?0x0876b5:0x9a164d,emissiveIntensity:1.5}));sign.position.set(facadeX-side*.1,2.8,0);building.add(sign);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.45,d+1),mat(0x202a38,.7,.25));roof.position.y=h+.18;building.add(roof);
+ scene.add(building);
+}
 // Blocks, street lamps and simple city skyline
 for(let i=0;i<360;i++){const side=i%2?1:-1,z=-980+Math.floor(i/2)*5.45;if(Math.abs(((z+855+95)%190)-95)<17)continue;const w=5+Math.random()*12,h=8+Math.random()*34,d=5+Math.random()*9;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x18263b,0x273044,0x172b3b,0x342b3b][i%4],.82,.12));b.position.set(side*(40+Math.random()*22),h/2-.1,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);const winmat=new THREE.MeshStandardMaterial({color:0x7bbce9,emissive:[0x183e70,0x6a2c72,0x154e58][i%3],emissiveIntensity:1.6,roughness:.25});for(let yy=2;yy<h-1;yy+=3)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2){let win=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.06),winmat);win.position.set(b.position.x+xx,yy,z+d/2+.04);scene.add(win)}}
 for(let z=-960;z<980;z+=28)for(const x of [-31,31]){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,6,8),mat(0x252b31));pole.position.set(x,3,z);scene.add(pole);let lamp=new THREE.PointLight(x<0?0x28bfff:0xff3f9b,2.2,22);lamp.position.set(x,5.8,z);scene.add(lamp)}
@@ -147,7 +164,20 @@ const pedestrians=[];
 for(let i=0;i<100;i++){const side=i%2?1:-1,z=-940+Math.floor(i/2)*19,x=side*(34+(i%3)*.65);const p=makePed(x,z,i);scene.add(p);pedestrians.push(p)}
 
 let neon=true,camMode=0,total=0,drift=0,keys={},last=performance.now(),camTarget=new THREE.Vector3(),driftAssist=true,driftChain=0,chainTimer=0;
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyG')toggleGarage();if(e.code==='KeyN'){neon=!neon;player.under.visible=neon;toast(neon?'Unterbodenlicht an':'Unterbodenlicht aus')}if(e.code==='KeyR')reset();if(e.code==='KeyC')camMode=(camMode+1)%2;if(e.code==='KeyT'){driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))}});
+// First-person cockpit overlay attached to the camera: dashboard, steering wheel and driver arms.
+const cockpit=new THREE.Group();camera.add(cockpit);
+const dashMat=mat(0x111923,.42,.3),stitchMat=mat(0x526171,.55,.2),skinMat=mat(0xc58f6b,.8),sleeveMat=mat(0x202b3a,.7);
+const dash=new THREE.Mesh(new THREE.BoxGeometry(1.75,.28,.52),dashMat);dash.position.set(0,-.63,-.92);cockpit.add(dash);
+const dashTop=new THREE.Mesh(new THREE.BoxGeometry(1.65,.055,.34),stitchMat);dashTop.position.set(0,-.47,-.92);cockpit.add(dashTop);
+const wheel=new THREE.Mesh(new THREE.TorusGeometry(.235,.035,10,32),rubber);wheel.position.set(0,-.43,-.68);cockpit.add(wheel);
+const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.055,16),rim);wheelHub.rotation.x=Math.PI/2;wheelHub.position.set(0,-.43,-.68);cockpit.add(wheelHub);
+for(const side of [-1,1]){
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.52,10),sleeveMat);arm.position.set(side*.43,-.56,-.55);arm.rotation.z=side*-.58;cockpit.add(arm);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),skinMat);hand.position.set(side*.25,-.36,-.63);cockpit.add(hand);
+}
+const gauge=new THREE.Mesh(new THREE.BoxGeometry(.46,.13,.025),new THREE.MeshBasicMaterial({color:0x22d5ff}));gauge.position.set(0,-.55,-.645);cockpit.add(gauge);
+cockpit.visible=false;
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyG')toggleGarage();if(e.code==='KeyN'){neon=!neon;player.under.visible=neon;toast(neon?'Unterbodenlicht an':'Unterbodenlicht aus')}if(e.code==='KeyR')reset();if(e.code==='KeyC'){camMode=(camMode+1)%2;toast(camMode===1?'Ego-Perspektive':'Verfolgerkamera')}if(e.code==='KeyT'){driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))}});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 function toggleGarage(){const g=$('garage');g.style.display=g.style.display==='block'?'none':'block'}
 function updateAssistUI(){$('assistBtn').textContent='Drift-Assistent: '+(driftAssist?'AN':'AUS');$('assistBtn').style.background=driftAssist?'#245b91':'#454b55'}
@@ -186,7 +216,9 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
  if($('garage').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=Math.random()<.45?(Math.random()<.5?-1:1)*(8+Math.random()*12):(Math.random()<.5?-1:1)*(96+Math.random()*24);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
  // soft vehicle-to-vehicle bumping, no pedestrian collision gameplay
  for(const n of npcCars){const dx=player.x-n.x,dz=player.z-n.z;if(Math.hypot(dx,dz)<3.2){player.speed*=.965;player.x+=Math.sign(dx||1)*.025}}
- const speedFov=62+Math.min(12,Math.abs(player.speed)*.18);camera.fov=THREE.MathUtils.damp(camera.fov,speedFov,.9,dt);camera.updateProjectionMatrix();const driftShake=keys.Space?Math.min(.11,Math.abs(player.steer)*.1):0;camera.position.lerp(new THREE.Vector3(player.x+Math.sin(player.yaw)*-10,camMode?2.3:6.2+driftShake,player.z+Math.cos(player.yaw)*-12),.10);camera.lookAt(player.x,1,player.z+2);
+ const speedFov=camMode===1?76:62+Math.min(12,Math.abs(player.speed)*.18);camera.fov=THREE.MathUtils.damp(camera.fov,speedFov,.9,dt);camera.updateProjectionMatrix();const driftShake=keys.Space?Math.min(.11,Math.abs(player.steer)*.1):0;
+ if(camMode===1){const forwardX=Math.sin(player.yaw),forwardZ=Math.cos(player.yaw);camera.position.lerp(new THREE.Vector3(player.x+forwardX*.28,1.55+driftShake,player.z+forwardZ*.28),.24);camera.rotation.set(0,player.yaw+Math.PI,0);cockpit.visible=true;wheel.rotation.z=THREE.MathUtils.damp(wheel.rotation.z,-player.steer*.42,8,dt)}
+ else{cockpit.visible=false;camera.position.lerp(new THREE.Vector3(player.x+Math.sin(player.yaw)*-10,6.2+driftShake,player.z+Math.cos(player.yaw)*-12),.10);camera.lookAt(player.x,1,player.z+2)}
  $('speed').textContent=Math.round(Math.abs(player.speed)*3.6)+' km/h';$('score').textContent=Math.floor(total).toLocaleString('de-DE');renderer.render(scene,camera)}
 player.under.visible=true;animate(performance.now());
 })();
