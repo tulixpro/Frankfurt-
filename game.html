@@ -24,7 +24,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 </div>
 <div id="right">
  <div class="panel"><b>FAHRZEUG</b><div id="carname">Supra RTR-Style</div><div class="muted">[G] Garage öffnen</div></div>
- <div class="panel"><b>SETUP</b><div class="muted" id="setup">Widebody · Sturz · Neon</div><div class="muted">[N] Neon an/aus · [R] zurücksetzen</div></div>
+ <div class="panel"><b>SETUP</b><div class="muted" id="setup">Widebody · Sturz · Neon</div><div class="muted">[N] Neon · [T] Drift-Assistent · [R] Reset</div><div style="margin-top:7px"><button id="assistBtn" type="button">Drift-Assistent: AN</button></div><div class="muted" id="trafficInfo">Stadtverkehr: 14 Fahrzeuge</div></div>
 </div>
 <div id="garage">
  <h2>Drift-Garage</h2>
@@ -37,7 +37,7 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
  <p class="muted">Eigene, von Drift-Motorsport inspirierte Designs; keine offiziellen Team-Lackierungen.</p>
 </div>
 <div id="toast"></div>
-<div id="help" class="panel muted">WASD / Pfeile: fahren · Leertaste: Handbremse · G: Garage · N: Neon · R: zurücksetzen · C: Kamera</div>
+<div id="help" class="panel muted">WASD / Pfeile: fahren · Leertaste: Handbremse · T: Drift-Assistent · G: Garage · N: Neon · R: Reset · C: Kamera</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -78,7 +78,7 @@ function makeCar(color=0x16a8e8,type='supra',npc=false){
  const smoke=[];return {root,body,wheels,under,paint,smoke,type,npc,speed:0,yaw:0,steer:0,x:0,z:0,score:0,combo:0};
 }
 let selected='supra',player=makeCar(0x19a9e8,'supra');scene.add(player.root);player.root.position.set(0,0,20);
-const npcCars=[];for(let i=0;i<4;i++){const n=makeCar([0xff4b87,0xffc247,0x58d68d,0x9b83ff][i],['silvia','bmw','rx7','mustang'][i],true);n.root.position.set((i%2?7:-7),0,-28-i*22);n.z=n.root.position.z;n.x=n.root.position.x;n.yaw=i%2?Math.PI:0;scene.add(n.root);npcCars.push(n)}
+const npcCars=[];for(let i=0;i<14;i++){const n=makeCar([0xff4b87,0xffc247,0x58d68d,0x9b83ff,0xe6e8ed,0x3487c9,0xd66c35][i%7],['silvia','bmw','rx7','mustang'][i%4],true);n.lane=(i%2?5.4:-5.4);n.trafficSpeed=9+(i%5)*2.1;n.root.position.set(n.lane,0,-28-i*25);n.z=n.root.position.z;n.x=n.lane;n.yaw=0;scene.add(n.root);npcCars.push(n)}
 const smokeMat=new THREE.MeshBasicMaterial({color:0xd9e0e5,transparent:true,opacity:.34,depthWrite:false});
 function puff(car){for(const s of car.smoke){if(!s.userData.live){s.userData.live=true;s.position.set(car.root.position.x+(Math.random()-.5)*1.5,.22,car.root.position.z+1.35);s.scale.setScalar(.3+Math.random()*.25);s.userData.life=1;return}}}
 for(const c of [player,...npcCars])for(let i=0;i<34;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),smokeMat.clone());s.visible=false;scene.add(s);c.smoke.push(s)}
@@ -95,10 +95,12 @@ function makePed(x,z,index){
 const pedestrians=[];
 for(let i=0;i<24;i++){const side=i%2?1:-1,z=-115+Math.floor(i/2)*10.2,x=side*(18.1+(i%3)*.65);const p=makePed(x,z,i);scene.add(p);pedestrians.push(p)}
 
-let neon=true,camMode=0,total=0,drift=0,keys={},last=performance.now(),camTarget=new THREE.Vector3();
-addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyG')toggleGarage();if(e.code==='KeyN'){neon=!neon;player.under.visible=neon;toast(neon?'Unterbodenlicht an':'Unterbodenlicht aus')}if(e.code==='KeyR')reset();if(e.code==='KeyC')camMode=(camMode+1)%2});
+let neon=true,camMode=0,total=0,drift=0,keys={},last=performance.now(),camTarget=new THREE.Vector3(),driftAssist=true;
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyG')toggleGarage();if(e.code==='KeyN'){neon=!neon;player.under.visible=neon;toast(neon?'Unterbodenlicht an':'Unterbodenlicht aus')}if(e.code==='KeyR')reset();if(e.code==='KeyC')camMode=(camMode+1)%2;if(e.code==='KeyT'){driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))}});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 function toggleGarage(){const g=$('garage');g.style.display=g.style.display==='block'?'none':'block'}
+function updateAssistUI(){$('assistBtn').textContent='Drift-Assistent: '+(driftAssist?'AN':'AUS');$('assistBtn').style.background=driftAssist?'#245b91':'#454b55'}
+$('assistBtn').onclick=()=>{driftAssist=!driftAssist;updateAssistUI();toast('Drift-Assistent '+(driftAssist?'AN':'AUS'))};updateAssistUI();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>{$('toast').style.opacity=0},1500)}
 $('close').onclick=toggleGarage;$('apply').onclick=()=>{const type=$('car').value,color=parseInt($('paint').value.slice(1),16),old=player;scene.remove(old.root);old.smoke.forEach(s=>scene.remove(s));player=makeCar(color,type);player.x=old.x;player.z=old.z;player.yaw=old.yaw;player.root.position.set(player.x,0,player.z);player.under.material.color.set($('neon').value);player.under.visible=neon;const camber=+$('camber').value;player.wheels.forEach(w=>{w.wg.rotation.z=(w.x<0?-1:1)*camber*.008});player.smoke=[];for(let i=0;i<34;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),smokeMat.clone());s.visible=false;scene.add(s);player.smoke.push(s)}scene.add(player.root);selected=type;$('carname').textContent=$('car').selectedOptions[0].text;$('gear').textContent=$('carname').textContent.toUpperCase();player.under.material.color.set($('neon').value);toggleGarage();toast('Setup übernommen!')};
 $('neon').oninput=e=>{if(player.under)player.under.material.color.set(e.target.value)};
@@ -106,14 +108,17 @@ function reset(){player.x=0;player.z=20;player.yaw=0;player.speed=0;player.root.
 function updateCar(c,dt,isPlayer){
  if(isPlayer){const accel=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,hand=keys.Space;
   const power=+$('power').value||7;c.speed+=(accel?22*power/7:0)*dt;c.speed-=(brake?32:0)*dt;c.speed*=Math.pow(hand ? .986 : .994,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-12,48*power/7);
-  const grip=hand?.52:1;c.steer=THREE.MathUtils.damp(c.steer,(left?1:0)-(right?1:0),7,dt);c.yaw+=c.steer*dt*(.45+Math.abs(c.speed)*.035)*grip*Math.sign(c.speed||1);
-  c.root.rotation.y=c.yaw;c.x+=Math.sin(c.yaw)*c.speed*dt;c.z+=Math.cos(c.yaw)*c.speed*dt;
-  const slip=Math.abs(c.steer)*Math.abs(c.speed);if(hand&&slip>5&&Math.abs(c.speed)>7){const pts=Math.floor(slip*dt*14);c.score+=pts;total+=pts;$('combo').textContent='DRIFT BONUS +'+pts+' · COMBO x'+Math.min(5,1+Math.floor(slip/9));if(Math.random()<.9)puff(c)}else $('combo').textContent='Halte die Handbremse beim Lenken für Punkte';
- }else{const targetX=Math.sin(performance.now()*.00045+c.z*.025)*8;c.x+=(targetX-c.x)*dt*.42;c.z+=dt*(12+Math.sin(c.z*.07)*3);c.yaw=Math.atan2(targetX-c.x,25);c.root.rotation.y=c.yaw;c.speed=15;if(Math.abs(targetX-c.x)>2&&Math.random()<.08)puff(c)}
+  const grip=hand?.48:1;c.steer=THREE.MathUtils.damp(c.steer,(left?1:0)-(right?1:0),7,dt);
+  let steerRate=c.steer*(.42+Math.abs(c.speed)*.032)*grip*Math.sign(c.speed||1);
+  if(driftAssist&&hand&&Math.abs(c.speed)>9){const targetAngle=c.steer*.42;const currentAngle=Math.atan2(c.vx||0,c.vz||c.speed)-c.yaw;const correction=THREE.MathUtils.clamp(targetAngle-currentAngle,-.35,.35);steerRate-=correction*1.35}
+  c.yaw+=steerRate*dt;
+  const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);let vx=c.vx??0,vz=c.vz??0;vx+=fx*c.speed*dt*1.8;vz+=fz*c.speed*dt*1.8;const lateral=vx*Math.cos(c.yaw)-vz*Math.sin(c.yaw);const lateralGrip=hand?(driftAssist?.82:.48):.90;vx-=Math.cos(c.yaw)*lateral*(1-lateralGrip);vz+=Math.sin(c.yaw)*lateral*(1-lateralGrip);c.vx=vx;c.vz=vz;c.x+=vx*dt;c.z+=vz*dt;
+  const velocityAngle=Math.atan2(vx,vz),angle=Math.atan2(Math.sin(velocityAngle-c.yaw),Math.cos(velocityAngle-c.yaw));const slip=Math.abs(angle)*Math.abs(c.speed);if(hand&&Math.abs(angle)>.10&&Math.abs(c.speed)>7){const pts=Math.floor(slip*dt*26);c.score+=pts;total+=pts;$('combo').textContent='SAUBERER DRIFT +'+pts+' · WINKEL '+Math.round(Math.abs(angle)*57.3)+'°';if(Math.random()<.9)puff(c)}else $('combo').textContent=driftAssist?'Assistent AN · Handbremse + Lenken für kontrollierten Drift':'Assistent AUS · Winkel selbst kontrollieren';
+ }else{c.x=THREE.MathUtils.damp(c.x,c.lane,2.4,dt);c.z+=dt*c.trafficSpeed;c.yaw=THREE.MathUtils.damp(c.yaw,0,3,dt);c.root.rotation.y=c.yaw;c.speed=c.trafficSpeed;if(Math.random()<.012)puff(c)}
  c.root.position.set(c.x,0,c.z);c.wheels.forEach(w=>{w.wg.children[0].rotation.x+=c.speed*dt*1.8});
  for(const s of c.smoke){if(s.userData.live){s.visible=true;s.userData.life-=dt*1.15;s.position.y+=dt*.8;s.scale.multiplyScalar(1+dt*.75);s.material.opacity=Math.max(0,s.userData.life*.28);if(s.userData.life<=0){s.userData.live=false;s.visible=false}}}
 }
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if($('garage').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+55){n.z=player.z-150-Math.random()*70;n.x=(Math.random()-.5)*13}updateCar(n,dt,false)});}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if($('garage').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+45){n.z=player.z-170-Math.random()*180;n.lane=(Math.random()<.5?-1:1)*(4.8+Math.random()*1.3);n.x=n.lane;n.trafficSpeed=8+Math.random()*14}updateCar(n,dt,false)});}
  // soft vehicle-to-vehicle bumping, no pedestrian collision gameplay
  for(const n of npcCars){const dx=player.x-n.x,dz=player.z-n.z;if(Math.hypot(dx,dz)<3.2){player.speed*=.965;player.x+=Math.sign(dx||1)*.025}}
  camera.position.lerp(new THREE.Vector3(player.x+Math.sin(player.yaw)*-10,camMode?2.3:6.2,player.z+Math.cos(player.yaw)*-12),.08);camera.lookAt(player.x,1,player.z+2);
