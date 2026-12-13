@@ -75,8 +75,12 @@ async function playOrInstall(){
     try{const ok=await window.snipz.playGame();if(ok)setStatus('Frankfurt Life wird gestartet.');}
     catch(e){setStatus(e.message||'Spielstart fehlgeschlagen.',true);}
   }else{
-    try{await window.snipz.installGame();setStatus('Download-Seite geöffnet. Installiere dort Frankfurt Life Game.');}
-    catch(e){setStatus(e.message||'Installationsseite konnte nicht geöffnet werden.',true);}
+    try{
+      const started=await window.snipz.playGame();
+      if(started){setStatus('Frankfurt Life wird gestartet.');return;}
+      await window.snipz.installGame();
+      setStatus('Installationsseite geöffnet. Installiere Frankfurt Life Game und wähle danach die EXE beim ersten Start aus.');
+    }catch(e){setStatus(e.message||'Spiel konnte nicht gestartet werden.',true);}
   }
 }
 async function doUpdate(){
