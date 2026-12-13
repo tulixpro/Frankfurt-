@@ -20,14 +20,14 @@
 </style></head>
 <body><div class="app">
 <aside class="left"><div class="logo"><div class="symbol"><span>S</span></div><div><strong>SNIPZ</strong><small>GAME PLATFORM</small></div></div>
-<div class="navtitle">WORKSPACE</div><nav class="nav"><button class="active" data-page="home"><i>▦</i><span> Übersicht</span></button><button data-page="library"><i>◈</i><span> Meine Spiele</span></button><button data-page="updates"><i>↻</i><span> Updates</span></button></nav>
+<div class="navtitle">WORKSPACE</div><nav class="nav"><button class="active" data-page="home"><i>▦</i><span> Übersicht</span></button><button data-page="library"><i>◈</i><span> Meine Spiele</span></button><button data-page="updates"><i>↻</i><span> Updates</span></button><button data-page="mods"><i>✦</i><span> Mods</span></button></nav>
 <div class="leftfoot">SNIPZ STUDIOS<br>GAMES · COMMUNITY · UPDATES<br><br>VERSION 2.0</div></aside>
 <main class="center"><div class="topbar"><span class="crumb">SNIPZ / <span id="crumb">ÜBERSICHT</span></span><span class="server" id="server"><i class="dot"></i> VERBINDE MIT SERVER</span></div>
 <h1 class="heading" id="page-title">Deine Gaming-Zentrale.</h1><p class="sub" id="page-sub">Alles, was du spielst. Alles, was neu ist. An einem Ort.</p>
 <section class="update" id="update-panel"><div class="update-left"><div class="update-icon">↻</div><div><strong id="update-title">UPDATE-SERVER WIRD GEPRÜFT</strong><small id="update-text">Wir suchen nach neuen Versionen deiner Spiele.</small></div></div><button id="update-action" class="hidden">JETZT UPDATEN</button></section>
 <div class="section"><h2 id="feature-heading">IM FOKUS</h2><span>DEINE BIBLIOTHEK</span></div>
 <section class="featured"><div class="feature-art">FL</div><div class="feature-content"><div class="tag">SNIPZ ORIGINAL · WINDOWS</div><h2>FRANKFURT<br>LIFE.</h2><p>Erkunde die Stadt bei Nacht, baue deinen Style auf und geh auf die Straßen.</p><div class="feature-actions"><button class="primary" id="main-action">SPIEL STARTEN&nbsp; →</button><button class="ghost" id="detail-action">SPIEL DETAILS</button></div></div></section>
-<div class="section"><h2>NEUIGKEITEN & UPDATES</h2><span id="version-label">SERVER-CHECK</span></div><div class="status" id="status" role="status">Lade deine Spielebibliothek …</div>
+<div class="section"><h2 id="lower-heading">NEUIGKEITEN & UPDATES</h2><span id="version-label">SERVER-CHECK</span></div><div class="status" id="status" role="status">Lade deine Spielebibliothek …</div><section id="mods-panel" class="hidden"><p class="sub">Importiere zusätzliche Fahrzeug-Designs für Frankfurt Life. Es werden nur sichere SNIPZ-Moddateien im JSON-Format unterstützt; BeamNG-Mod-ZIPs sind nicht kompatibel.</p><button class="primary" id="import-mod">+ MOD IMPORTIEREN</button><div id="mods-list" class="status">Noch keine Mods installiert.</div><p class="muted">Nur Fahrzeugdaten werden übernommen – keine ausführbaren Dateien oder fremden Skripte.</p></section>
 </main>
 <aside class="right"><div class="righthead"><strong>ALLE SPIELE</strong><span class="count" id="game-count">01 TITEL</span></div>
 <div class="game-tile selected" id="game-tile" role="button" tabindex="0"><div class="game-cover"><em>SNIPZ ORIGINAL</em></div><div class="game-info"><strong>Frankfurt Life</strong><small>Open World · Night City · Drift</small><div class="game-status" id="game-status">SERVER-CHECK …</div></div></div>
@@ -39,10 +39,12 @@ let library=null;
 function setStatus(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function showPage(page){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
-  const names={home:['ÜBERSICHT','Deine Gaming-Zentrale.','Alles, was du spielst. Alles, was neu ist. An einem Ort.','IM FOKUS'],library:['MEINE SPIELE','Deine Spiele. Dein Startpunkt.','Wähle rechts ein Spiel aus deiner Bibliothek.','DEINE BIBLIOTHEK'],updates:['UPDATES','Bleib auf dem neuesten Stand.','Neue Versionen werden direkt vom SNIPZ-Server geladen.','GAME UPDATE']};
-  const v=names[page]||names.home;$('crumb').textContent=v[0];$('page-title').textContent=v[1];$('page-sub').textContent=v[2];$('feature-heading').textContent=v[3];
+  const names={mods:['MODS','Deine Garage. Deine Mods.','Importiere zusätzliche Fahrzeug-Designs für Frankfurt Life.','MOD-MANAGER'],home:['ÜBERSICHT','Deine Gaming-Zentrale.','Alles, was du spielst. Alles, was neu ist. An einem Ort.','IM FOKUS'],library:['MEINE SPIELE','Deine Spiele. Dein Startpunkt.','Wähle rechts ein Spiel aus deiner Bibliothek.','DEINE BIBLIOTHEK'],updates:['UPDATES','Bleib auf dem neuesten Stand.','Neue Versionen werden direkt vom SNIPZ-Server geladen.','GAME UPDATE']};
+  const v=names[page]||names.home;$('crumb').textContent=v[0];$('page-title').textContent=v[1];$('page-sub').textContent=v[2];$('feature-heading').textContent=v[3];$('mods-panel').classList.toggle('hidden',page!=='mods');$('update-panel').classList.toggle('hidden',page==='mods');$('lower-heading').textContent=page==='mods'?'INSTALLIERTE MODS':'NEUIGKEITEN & UPDATES';if(page==='mods')refreshMods();
 }
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+async function refreshMods(){try{const mods=await window.snipz.listMods();$('mods-list').textContent=mods.length?mods.map(m=>m.name+' · '+m.baseCar).join(' | '):'Noch keine Mods installiert.';}catch(e){$('mods-list').textContent='Mods konnten nicht geladen werden.';}}
+$('import-mod').addEventListener('click',async()=>{try{const result=await window.snipz.importMod();if(result.imported){setStatus('Mod „'+result.name+'“ importiert. Starte Frankfurt Life neu, damit sie in der Garage erscheint.');refreshMods();}}catch(e){setStatus(e.message||'Mod-Import fehlgeschlagen.',true);}});
 async function refreshLibrary(){
   try{
     library=await window.snipz.getLibrary();
