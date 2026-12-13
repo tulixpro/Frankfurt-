@@ -19,18 +19,19 @@ const versionFile = () => path.join(app.getPath('userData'), 'game-version.json'
 function requestBuffer(url, redirects = 5) {
   return new Promise((resolve, reject) => {
     const target = new URL(url);
+    if (target.protocol !== 'https:') return reject(new Error('Nur sichere HTTPS-Verbindungen sind erlaubt.'));
     const req = https.get(target, { headers: { 'User-Agent': 'SNIPZ-Launcher', 'Accept': 'application/vnd.github+json' } }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects > 0) {
         res.resume();
         requestBuffer(new URL(res.headers.location, target).toString(), redirects - 1).then(resolve, reject);
         return;
       }
-      if (res.statusCode !== 200) { res.resume(); reject(new Error('Download fehlgeschlagen (HTTP ' + res.statusCode + ').')); return; }
+      if (res.statusCode !== 200) { res.resume(); reject(new Error('Server antwortet mit HTTP ' + res.statusCode + '.')); return; }
       const chunks = [];
       res.on('data', chunk => chunks.push(chunk));
       res.on('end', () => resolve(Buffer.concat(chunks)));
     });
-    req.setTimeout(30000, () => req.destroy(new Error('Zeitüberschreitung beim Update-Check.')));
+    req.setTimeout(30000, () => req.destroy(new Error('Zeitüberschreitung beim Server-Check.')));
     req.on('error', reject);
   });
 }
@@ -39,9 +40,12 @@ async function getRelease() {
   const raw = await requestBuffer(RELEASE_API);
   const release = JSON.parse(raw.toString('utf8'));
   const asset = (release.assets || []).find(item => item.name === INSTALLER_ASSET_NAME);
+  const checksumAsset = (release.assets || []).find(item => item.name === 'SHA256SUMS.txt');
   const version = (release.body || '').match(/Build:\s*([a-f0-9]{7,40})/i)?.[1];
-  if (!asset || !version || !asset.browser_download_url) throw new Error('Noch kein gültiges Game-Update veröffentlicht.');
-  return { version, asset, releaseUrl: release.html_url };
+  if (!asset || !version || !asset.browser_download_url || !checksumAsset?.browser_download_url) {
+    throw new Error('Auf dem Update-Server ist noch kein vollständiges Game-Update veröffentlicht.');
+  }
+  return { version, asset, checksumAsset, releaseUrl: release.html_url };
 }
 
 function startLocalServer() {
@@ -72,13 +76,37 @@ function isTrustedLauncher(event) {
   return event.senderFrame && event.senderFrame.url.startsWith('http://127.0.0.1:');
 }
 
-ipcMain.handle('snipz:check-update', async (event) => {
+ipcMain.handle('snipz:library', async (event) => {
   if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
-  const release = await getRelease();
-  updateInfo = release;
+  let installedPath = '';
+  try {
+    const saved = JSON.parse(await fs.promises.readFile(gameLocationFile(), 'utf8'));
+    if (typeof saved.path === 'string' && path.basename(saved.path).toLowerCase() === GAME_EXE_NAME.toLowerCase() && fs.existsSync(saved.path)) installedPath = saved.path;
+  } catch {}
   let installedVersion = '';
   try { installedVersion = JSON.parse(await fs.promises.readFile(versionFile(), 'utf8')).version || ''; } catch {}
-  return { available: installedVersion !== release.version, version: release.version.slice(0, 7) };
+  try {
+    const release = await getRelease();
+    updateInfo = release;
+    return {
+      serverOnline: true,
+      installed: Boolean(installedPath),
+      updateAvailable: Boolean(installedPath) && installedVersion !== release.version,
+      latestVersion: release.version.slice(0, 7),
+      installedVersion: installedVersion ? installedVersion.slice(0, 7) : '',
+      game: { id: 'frankfurt-life', name: 'Frankfurt Life', subtitle: 'Open World · Night City · Drift', platform: 'Windows x64' }
+    };
+  } catch (error) {
+    return {
+      serverOnline: false,
+      installed: Boolean(installedPath),
+      updateAvailable: false,
+      latestVersion: '',
+      installedVersion: installedVersion ? installedVersion.slice(0, 7) : '',
+      error: error.message,
+      game: { id: 'frankfurt-life', name: 'Frankfurt Life', subtitle: 'Open World · Night City · Drift', platform: 'Windows x64' }
+    };
+  }
 });
 
 ipcMain.handle('snipz:install-update', async (event) => {
@@ -86,28 +114,26 @@ ipcMain.handle('snipz:install-update', async (event) => {
   const release = updateInfo || await getRelease();
   const tempInstaller = path.join(app.getPath('temp'), INSTALLER_ASSET_NAME);
   const data = await requestBuffer(release.asset.browser_download_url);
-  let expectedHash = typeof release.asset.digest === 'string' && release.asset.digest.startsWith('sha256:') ? release.asset.digest.slice(7) : '';
-  if (!expectedHash) {
-    const checksumAsset = (await (async () => {
-      const raw = await requestBuffer(RELEASE_API);
-      return JSON.parse(raw.toString('utf8')).assets.find(item => item.name === 'SHA256SUMS.txt');
-    })());
-    if (checksumAsset) {
-      const sums = (await requestBuffer(checksumAsset.browser_download_url)).toString('utf8');
-      expectedHash = sums.match(/^([a-f0-9]{64})\\s+Frankfurt-Life-Game-Setup\\.exe$/mi)?.[1] || '';
-    }
-  }
-  if (!expectedHash || crypto.createHash('sha256').update(data).digest('hex').toLowerCase() !== expectedHash.toLowerCase()) {
+  const sums = (await requestBuffer(release.checksumAsset.browser_download_url)).toString('utf8');
+  const expectedHash = sums.match(/^([a-f0-9]{64})\s+Frankfurt-Life-Game-Setup\.exe$/mi)?.[1] || '';
+  const actualHash = crypto.createHash('sha256').update(data).digest('hex').toLowerCase();
+  if (!expectedHash || actualHash !== expectedHash.toLowerCase()) {
     throw new Error('Update-Prüfung fehlgeschlagen. Die Datei wurde nicht gestartet.');
   }
   await fs.promises.writeFile(tempInstaller, data, { mode: 0o700 });
   const child = spawn(tempInstaller, [], { detached: false, stdio: 'ignore' });
-  child.once('error', async () => { try { await fs.promises.unlink(tempInstaller); } catch {} });
+  await new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('spawn', resolve);
+  }).catch(async error => {
+    try { await fs.promises.unlink(tempInstaller); } catch {}
+    throw error;
+  });
   child.once('close', async (code) => {
     if (code === 0) await fs.promises.writeFile(versionFile(), JSON.stringify({ version: release.version }, null, 2), 'utf8').catch(() => {});
     try { await fs.promises.unlink(tempInstaller); } catch {}
   });
-  return true;
+  return { started: true, version: release.version.slice(0, 7) };
 });
 
 ipcMain.handle('snipz:install-game', async (event) => {
@@ -140,8 +166,8 @@ ipcMain.handle('snipz:play-game', async (event) => {
 async function createWindow() {
   const baseUrl = await startLocalServer();
   const win = new BrowserWindow({
-    width: 1320, height: 850, minWidth: 760, minHeight: 620,
-    backgroundColor: '#090b10', autoHideMenuBar: true, title: 'SNIPZ Launcher',
+    width: 1440, height: 900, minWidth: 980, minHeight: 680,
+    backgroundColor: '#08090c', autoHideMenuBar: true, title: 'SNIPZ Launcher',
     webPreferences: { preload: path.join(root, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
