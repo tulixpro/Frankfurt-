@@ -1,0 +1,34 @@
+{
+  "appId": "studio.snipz.frankfurtlife.game",
+  "productName": "Frankfurt Life Game",
+  "extraMetadata": {
+    "main": "game-main.js"
+  },
+  "directories": {
+    "output": "release-game"
+  },
+  "files": [
+    "game.html",
+    "game-main.js",
+    "assets/**/*",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "deleteAppDataOnUninstall": false
+  }
+}
