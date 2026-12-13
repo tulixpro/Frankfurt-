@@ -1,4 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('snipz', {
-  launchGame: () => ipcRenderer.invoke('snipz:launch-game')
+  installGame: () => ipcRenderer.invoke('snipz:install-game'),
+  playGame: () => ipcRenderer.invoke('snipz:play-game')
 });
