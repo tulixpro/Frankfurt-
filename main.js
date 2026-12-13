@@ -11,7 +11,7 @@ const INSTALL_GAME_URL = 'https://github.com/tulixpro/Frankfurt-/actions';
 const RELEASE_API = 'https://api.github.com/repos/tulixpro/Frankfurt-/releases/tags/frankfurt-life-latest';
 const GAME_EXE_NAME = 'Frankfurt Life Game.exe';
 const MOD_BASES = new Set(['supra','bmw','silvia','rx7','mustang','350z','e46','gt86','rx8','lancer','challenger','m4','e30','e36','e92','g80','m5']);
-const modsDirectory = () => path.join(app.getPath('userData'), 'mods');
+const modsDirectory = () => path.join(app.getPath('appData'), 'SNIPZ', 'mods');
 const INSTALLER_ASSET_NAME = 'Frankfurt-Life-Game-Setup.exe';
 let server;
 let updateInfo = null;
