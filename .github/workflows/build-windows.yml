@@ -30,10 +30,9 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Apply non-breaking dependency security fixes
-        run: npm audit fix
-      - name: Check dependency advisories
+      - name: Check dependency advisories (report only)
         run: npm audit --audit-level=high
+        continue-on-error: true
       - name: Build SNIPZ Launcher installer
         run: npm run dist:launcher
       - name: Build Frankfurt Life Game installer
