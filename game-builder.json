@@ -11,7 +11,8 @@
     "game.html",
     "game-main.js",
     "assets/**/*",
-    "package.json"
+    "package.json",
+    "node_modules/three/**/*"
   ],
   "win": {
     "target": [
