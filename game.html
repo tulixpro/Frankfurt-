@@ -67,7 +67,6 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 <div id="help" class="panel muted">WASD / XBOX: fahren · Begleiter in Garage auswählen · A: Handbremse · B: Garage · Y: Kamera · START: Settings · T: Assistent · N: Neon · R: Reset</div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 (()=>{
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050914);scene.fog=new THREE.Fog(0x080d1b,65,260);
@@ -167,33 +166,6 @@ for(const side of [-1,1])for(let i=0;i<42;i++){
 // Blocks, street lamps and simple city skyline
 for(let i=0;i<760;i++){const side=i%2?1:-1,z=-2460+Math.floor(i/2)*6.5;if(Math.abs(((z+855+95)%190)-95)<17)continue;const w=5+Math.random()*12,h=8+Math.random()*34,d=5+Math.random()*9;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0x18263b,0x273044,0x172b3b,0x342b3b][i%4],.82,.12));b.position.set(side*(40+Math.random()*22),h/2-.1,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);const winmat=new THREE.MeshStandardMaterial({color:0x7bbce9,emissive:[0x183e70,0x6a2c72,0x154e58][i%3],emissiveIntensity:1.6,roughness:.25});for(let yy=2;yy<h-1;yy+=3)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2){let win=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.06),winmat);win.position.set(b.position.x+xx,yy,z+d/2+.04);scene.add(win)}}
 for(let z=-2460;z<2480;z+=28)for(const x of [-31,31]){let pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,6,8),mat(0x252b31));pole.position.set(x,3,z);scene.add(pole);let lamp=new THREE.PointLight(x<0?0x28bfff:0xff3f9b,2.2,22);lamp.position.set(x,5.8,z);scene.add(lamp)}
-// Optional high-detail vehicle meshes. Add licensed GLB files in assets/cars/ using these filenames.
-const gltfLoader = new GLTFLoader();
-// Extern gehostetes CC0-Modell: generischer Low-Poly-Sportwagen von Mint.
-// Das Modell ist ein echter GLB-Download, keine prozedurale Box-Geometrie.
-const detailedCarAssets = {
- supra:'https://cdn.mint.gg/owned-artifacts/76c31c1415dd386629ca07d8f63d2771aa40b6938e305299968ad1f9ae8fc3b2'
-};
-function loadDetailedCar(car){
- const assetPath=detailedCarAssets[car.type];
- if(!assetPath)return;
- gltfLoader.load(assetPath,gltf=>{
-  const model=gltf.scene;
-  model.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(model), size=bounds.getSize(new THREE.Vector3()), center=bounds.getCenter(new THREE.Vector3());
-  if(!size.x||!size.y||!size.z)return;
-  // Normalize imported GLB dimensions to a consistent in-game vehicle footprint.
-  const scale=4.65/Math.max(size.x,size.z);
-  model.scale.setScalar(scale);
-  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.isMeshStandardMaterial){m.envMapIntensity=1.15;m.needsUpdate=true}})}}});
-  car.body.visible=false;
-  car.wheels.forEach(w=>w.wg.visible=false);
-  car.modelSlot.add(model);
-  car.hasDetailedModel=true;
-  if(!car.npc && $('carname'))$('carname').textContent+=' · 3D-Modell';
- },undefined,err=>console.warn('Frankfurt Life: GLB konnte nicht geladen werden:',assetPath,err));
-}
 function addCarSkin(car,skinId){
  const group=new THREE.Group();car.body.add(group);car.skinGroup=group;
  const palette={
@@ -308,7 +280,7 @@ function makeCar(color=0x16a8e8,type='supra',npc=false){
  for(const x of [-.72,.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.08,.34,.08),dark);post.position.set(x,1.3,1.68);body.add(post)}
  const under=new THREE.Mesh(new THREE.CircleGeometry(1.7,32),new THREE.MeshBasicMaterial({color:0x00dfff,transparent:true,opacity:.32,side:THREE.DoubleSide}));under.rotation.x=-Math.PI/2;under.scale.set(width*.68,1.28,1);under.position.y=.08;root.add(under);
  const lamps=[];for(const x of [-.67,.67]){const l=new THREE.Mesh(new THREE.BoxGeometry(.3,.13,.04),new THREE.MeshBasicMaterial({color:0xc9f2ff}));l.position.set(x,.78,-2.14);body.add(l);const beam=new THREE.SpotLight(0x8edfff,13,34,.42,.55,1.5);beam.position.set(x,.82,-1.9);beam.target.position.set(x*.9,.05,-17);root.add(beam,beam.target);const tail=new THREE.Mesh(new THREE.BoxGeometry(.38,.13,.04),new THREE.MeshBasicMaterial({color:0xff174f}));tail.position.set(x,.78,2.14);body.add(tail)}
- const smoke=[];const car={root,body,wheels,under,paint,smoke,type,npc,modelSlot,hasDetailedModel:false,width,length,speed:0,yaw:0,steer:0,x:0,z:0,score:0,combo:0};addCarSkin(car,npc?['factory','racing','midnight','drift'][Math.floor(Math.random()*4)]:'factory');loadDetailedCar(car);return car;
+ const smoke=[];const car={root,body,wheels,under,paint,smoke,type,npc,modelSlot,hasDetailedModel:false,width,length,speed:0,yaw:0,steer:0,x:0,z:0,score:0,combo:0};addCarSkin(car,npc?['factory','racing','midnight','drift'][Math.floor(Math.random()*4)]:'factory');return car;
 }
 let selected='supra',player=makeCar(0x19a9e8,'supra');scene.add(player.root);player.root.position.set(0,0,20);
 // XXL drift parks with neon borders and cone slalom sections
