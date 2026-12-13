@@ -7,8 +7,8 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "dist:launcher": "electron-builder --win nsis --x64",
-    "dist:game": "electron-builder --config game-builder.json --win nsis --x64",
+    "dist:launcher": "electron-builder --win nsis --x64 --publish never",
+    "dist:game": "electron-builder --config game-builder.json --win nsis --x64 --publish never",
     "dist": "npm run dist:launcher && npm run dist:game"
   },
   "devDependencies": {
