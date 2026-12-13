@@ -42,9 +42,9 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}.action
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb7cb);scene.fog=new THREE.Fog(0x9bb7cb,85,260);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9babb0);scene.fog=new THREE.Fog(0x9babb0,65,215);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdcecff,0x35404d,2));
 const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-35,65,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -82,6 +82,19 @@ const npcCars=[];for(let i=0;i<4;i++){const n=makeCar([0xff4b87,0xffc247,0x58d68
 const smokeMat=new THREE.MeshBasicMaterial({color:0xd9e0e5,transparent:true,opacity:.34,depthWrite:false});
 function puff(car){for(const s of car.smoke){if(!s.userData.live){s.userData.live=true;s.position.set(car.root.position.x+(Math.random()-.5)*1.5,.22,car.root.position.z+1.35);s.scale.setScalar(.3+Math.random()*.25);s.userData.life=1;return}}}
 for(const c of [player,...npcCars])for(let i=0;i<34;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),smokeMat.clone());s.visible=false;scene.add(s);c.smoke.push(s)}
+
+function makePed(x,z,index){
+ const g=new THREE.Group(),skin=mat([0xd4a17e,0x9b6b4c,0xe0b28c,0x704b38][index%4]),shirt=mat([0x315b8c,0x9b3d42,0x3e765e,0xb08a3d,0x554b83][index%5]),pants=mat([0x202c3b,0x343b47,0x171d28][index%3]),shoe=mat(0x17191d);
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.48,.68,.27),shirt);torso.position.y=1.12;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.19,8,7),skin);head.position.y=1.62;g.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.195,8,5,0,Math.PI*2,0,Math.PI*.52),mat([0x211c19,0x473326,0x17191c][index%3]));hair.position.y=1.69;g.add(hair);
+ const legs=[];for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.14,.79,0);g.add(leg);const thigh=new THREE.Mesh(new THREE.BoxGeometry(.18,.48,.2),pants);thigh.position.y=-.23;leg.add(thigh);const foot=new THREE.Mesh(new THREE.BoxGeometry(.2,.11,.32),shoe);foot.position.set(0,-.48,-.045);leg.add(foot);legs.push(leg);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(.14,.48,.16),shirt);arm.position.set(side*.31,1.12,0);arm.rotation.z=side*-.12;g.add(arm)}
+ g.position.set(x,0,z);g.rotation.y=index%2?Math.PI:0;g.userData={legs,phase:index*.8,baseX:x,baseZ:z,walk:.5+index%4*.12,dir:index%2?1:-1};return g;
+}
+const pedestrians=[];
+for(let i=0;i<24;i++){const side=i%2?1:-1,z=-115+Math.floor(i/2)*10.2,x=side*(18.1+(i%3)*.65);const p=makePed(x,z,i);scene.add(p);pedestrians.push(p)}
+
 let neon=true,camMode=0,total=0,drift=0,keys={},last=performance.now(),camTarget=new THREE.Vector3();
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyG')toggleGarage();if(e.code==='KeyN'){neon=!neon;player.under.visible=neon;toast(neon?'Unterbodenlicht an':'Unterbodenlicht aus')}if(e.code==='KeyR')reset();if(e.code==='KeyC')camMode=(camMode+1)%2});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
@@ -100,7 +113,7 @@ function updateCar(c,dt,isPlayer){
  c.root.position.set(c.x,0,c.z);c.wheels.forEach(w=>{w.wg.children[0].rotation.x+=c.speed*dt*1.8});
  for(const s of c.smoke){if(s.userData.live){s.visible=true;s.userData.life-=dt*1.15;s.position.y+=dt*.8;s.scale.multiplyScalar(1+dt*.75);s.material.opacity=Math.max(0,s.userData.life*.28);if(s.userData.life<=0){s.userData.live=false;s.visible=false}}}
 }
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if($('garage').style.display!=='block'){updateCar(player,dt,true);npcCars.forEach(n=>{if(n.z>player.z+55){n.z=player.z-150-Math.random()*70;n.x=(Math.random()-.5)*13}updateCar(n,dt,false)});}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if($('garage').style.display!=='block'){updateCar(player,dt,true);pedestrians.forEach((p,i)=>{p.userData.phase+=dt*p.userData.walk*5;p.position.z+=Math.sin(p.userData.phase*.35)*dt*.22;p.rotation.y=(p.userData.dir>0?0:Math.PI)+Math.sin(p.userData.phase)*.08;p.userData.legs[0].rotation.x=Math.sin(p.userData.phase)*.35;p.userData.legs[1].rotation.x=-Math.sin(p.userData.phase)*.35});npcCars.forEach(n=>{if(n.z>player.z+55){n.z=player.z-150-Math.random()*70;n.x=(Math.random()-.5)*13}updateCar(n,dt,false)});}
  // soft vehicle-to-vehicle bumping, no pedestrian collision gameplay
  for(const n of npcCars){const dx=player.x-n.x,dz=player.z-n.z;if(Math.hypot(dx,dz)<3.2){player.speed*=.965;player.x+=Math.sign(dx||1)*.025}}
  camera.position.lerp(new THREE.Vector3(player.x+Math.sin(player.yaw)*-10,camMode?2.3:6.2,player.z+Math.cos(player.yaw)*-12),.08);camera.lookAt(player.x,1,player.z+2);
