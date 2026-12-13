@@ -1,0 +1,8 @@
+{
+  "format": "snipz-vehicle-mod",
+  "version": 1,
+  "id": "midnight-drift",
+  "name": "Midnight Drift Coupe",
+  "baseCar": "silvia",
+  "color": "#8b35ff"
+}
