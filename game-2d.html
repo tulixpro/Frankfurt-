@@ -55,7 +55,7 @@ addEventListener('resize',resize);resize();
 const grid=760,road=250,block=grid-road;
 const player={x:0,y:0,a:-Math.PI/2,v:0,color:'#19a9e8'};
 let selected='supra',keys={},last=performance.now(),toastTimer=0,routeActive=false,routeCount=0;
-const routePoints=[{x:0,y:-440},{x:760,y:-440},{x:760,y:320},{x:0,y:320},{x:-760,y:-440}];
+const routePoints=[{x:0,y:-760},{x:760,y:-760},{x:760,y:0},{x:0,y:0},{x:-760,y:0}];
 let routeIndex=0;
 const traffic=Array.from({length:12},(_,i)=>({x:(i%3-1)*grid+(Math.random()-.5)*100,y:(Math.floor(i/3)-1)*grid+Math.random()*600,a:Math.random()<.5?0:Math.PI,v:.7+Math.random()*.7,color:palette[i%palette.length]}));
 function toast(message){$('toast').textContent=message;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1800)}
