@@ -73,6 +73,14 @@ jobs:
           & $env:GODOT_EXE --headless --path game-native --export-release "Windows Desktop" $gameExe
           if ($LASTEXITCODE -ne 0) { throw "Native Windows 3D game export failed" }
           if (-not (Test-Path "release-game/win-unpacked/Frankfurt Life Game.exe")) { throw "Native game executable missing" }
+      - name: Create SNIPZ Shield integrity manifest
+        shell: pwsh
+        run: |
+          $gameExe = "release-game/win-unpacked/Frankfurt Life Game.exe"
+          if (-not (Test-Path $gameExe)) { throw "Cannot create integrity manifest: game executable missing" }
+          $hash = (Get-FileHash $gameExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          @{ algorithm = "sha256"; gameFile = "Frankfurt Life Game.exe"; gameSha256 = $hash } |
+            ConvertTo-Json | Set-Content -Path integrity.json -Encoding utf8
       - name: Build the only installer - SNIPZ Launcher
         run: npm run dist:launcher
       - name: Name launcher installer and generate checksum
