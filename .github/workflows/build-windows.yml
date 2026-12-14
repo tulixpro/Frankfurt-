@@ -1,18 +1,17 @@
-name: Build SNIPZ Launcher and Frankfurt Life for Windows
+name: Build SNIPZ Launcher for Windows
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'game.html'
+      - 'game-2d.html'
+      - 'game-main.js'
       - 'launcher.html'
       - 'main.js'
-      - 'game-main.js'
       - 'preload.js'
       - 'package.json'
       - 'game-builder.json'
-      - 'assets/**'
       - '.github/workflows/build-windows.yml'
 
 permissions:
@@ -33,43 +32,39 @@ jobs:
       - name: Check dependency advisories (report only)
         run: npm audit --audit-level=high
         continue-on-error: true
-      - name: Build SNIPZ Launcher installer
+      - name: Build game executable (bundled into launcher)
+        run: npm run dist:game:dir
+      - name: Build the only installer - SNIPZ Launcher
         run: npm run dist:launcher
-      - name: Build Frankfurt Life Game installer
-        run: npm run dist:game
-      - name: Generate SHA256 checksums
+      - name: Name launcher installer and generate checksum
         shell: pwsh
         run: |
-          Get-FileHash release-launcher/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Out-File release-launcher/SHA256SUMS.txt -Encoding ascii
-          Get-FileHash release-game/*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  Frankfurt-Life-Game-Setup.exe" } | Out-File release-game/SHA256SUMS.txt -Encoding ascii
-          $gameInstaller = Get-ChildItem release-game/*.exe | Select-Object -First 1
-          Copy-Item $gameInstaller.FullName release-game/Frankfurt-Life-Game-Setup.exe -Force
-          Get-FileHash release-game/Frankfurt-Life-Game-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  Frankfurt-Life-Game-Setup.exe" } | Out-File release-game/SHA256SUMS.txt -Encoding ascii
-      - name: Upload launcher installer
+          $installer = Get-ChildItem release-launcher/*.exe | Select-Object -First 1
+          if (-not $installer) { throw "Launcher installer not found" }
+          Copy-Item $installer.FullName release-launcher/SNIPZ-Launcher-Setup.exe -Force
+          Get-FileHash release-launcher/SNIPZ-Launcher-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  SNIPZ-Launcher-Setup.exe" } | Out-File release-launcher/SHA256SUMS.txt -Encoding ascii
+      - name: Upload the single launcher installer
         uses: actions/upload-artifact@v4
         with:
           name: SNIPZ-Launcher-Windows
-          path: release-launcher/*
+          path: |
+            release-launcher/SNIPZ-Launcher-Setup.exe
+            release-launcher/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
-      - name: Upload game installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: Frankfurt-Life-Game-Windows
-          path: release-game/*
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish latest game update
+      - name: Publish latest launcher installer
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: frankfurt-life-latest
-          name: Frankfurt Life - Latest Game Update
+          tag_name: snipz-launcher-latest
+          name: SNIPZ Launcher - Latest
           body: |
-            Automatisches Game-Update für den SNIPZ Launcher.
+            Einziger Windows-Installer: SNIPZ Launcher.
+            Frankfurt Life ist im Launcher enthalten.
+            Spielrenderer: 2D Canvas, WebGL deaktiviert.
             Build: ${{ github.sha }}
           files: |
-            release-game/Frankfurt-Life-Game-Setup.exe
-            release-game/SHA256SUMS.txt
-          make_latest: false
+            release-launcher/SNIPZ-Launcher-Setup.exe
+            release-launcher/SHA256SUMS.txt
+          make_latest: true
           overwrite_files: true
           fail_on_unmatched_files: true
