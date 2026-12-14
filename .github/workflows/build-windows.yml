@@ -63,7 +63,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path "release-game/win-unpacked" | Out-Null
           & $env:GODOT_EXE --headless --path game-native --editor --quit
           if ($LASTEXITCODE -ne 0) { throw "Godot project validation/import failed" }
-          & $env:GODOT_EXE --headless --path game-native --export-release "Windows Desktop" "release-game/win-unpacked/Frankfurt Life Game.exe"
+          $gameExe = Join-Path (Get-Location).Path "release-game/win-unpacked/Frankfurt Life Game.exe"
+          & $env:GODOT_EXE --headless --path game-native --export-release "Windows Desktop" $gameExe
           if ($LASTEXITCODE -ne 0) { throw "Native Windows 3D game export failed" }
           if (-not (Test-Path "release-game/win-unpacked/Frankfurt Life Game.exe")) { throw "Native game executable missing" }
       - name: Build the only installer - SNIPZ Launcher
