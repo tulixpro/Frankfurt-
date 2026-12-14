@@ -8,11 +8,9 @@
     "output": "release-game"
   },
   "files": [
-    "game.html",
+    "game-2d.html",
     "game-main.js",
-    "assets/**/*",
-    "package.json",
-    "node_modules/three/**/*"
+    "package.json"
   ],
   "win": {
     "target": [
