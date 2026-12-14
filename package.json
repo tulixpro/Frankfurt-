@@ -24,7 +24,8 @@
       "launcher.html",
       "main.js",
       "preload.js",
-      "package.json"
+      "package.json",
+      "integrity.json"
     ],
     "win": {
       "target": [
