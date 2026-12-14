@@ -51,7 +51,7 @@ async function refreshLibrary(){
     $('server').innerHTML='<i class="dot on"></i> SPIEL LOKAL ENTHALTEN';
     $('game-status').textContent='IM LAUNCHER ENTHALTEN';
     $('game-status').classList.add('installed');
-    $('version-label').textContent='2D CANVAS · WINDOWS';
+    $('version-label').textContent='NATIVE 3D · WINDOWS';
     $('update-title').textContent='FRANKFURT LIFE IST ENTHALTEN';
     $('update-text').textContent='Du brauchst keinen zweiten Installer. Das Spiel ist bereits in dieser Launcher-Installation dabei.';
     $('update-action').classList.add('hidden');
@@ -64,7 +64,7 @@ async function playOrInstall(){
   catch(e){setStatus(e.message||'Spielstart fehlgeschlagen.',true);}
 }
 $('main-action').addEventListener('click',playOrInstall);
-$('detail-action').addEventListener('click',()=>setStatus('Frankfurt Life · Windows x64 · 2D Canvas · WebGL deaktiviert.'));
+$('detail-action').addEventListener('click',()=>setStatus('Frankfurt Life · Windows x64 · Native 3D · Godot · kein WebGL.'));
 $('game-tile').addEventListener('click',()=>{showPage('library');$('game-tile').classList.add('selected');setStatus('Frankfurt Life ausgewählt.');});
 $('game-tile').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('game-tile').click();}});
 refreshLibrary();
