@@ -38,7 +38,7 @@ function startServer() {
         return;
       }
 
-      const relative = pathname === '/' ? 'game-2d.html' : pathname.replace(/^\\/+/, '');
+      const relative = pathname === '/' ? 'game-2d.html' : pathname.slice(1);
       const file = path.resolve(root, relative);
       if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end('Forbidden'); return; }
       fs.readFile(file, (err, data) => {
