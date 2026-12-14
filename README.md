@@ -1,32 +1,26 @@
 # Frankfurt Life
 
-Ein eigenständiges Open-World-Fahrspiel-Projekt mit klassischem PS2-Ära-Sandbox-Look als Stilreferenz (eigene Welt, eigene Assets und eigener Code).
+Frankfurt Life ist ein natives 3D-Arcade-Fahrspiel für Windows. Es wird mit Godot exportiert und als eigenständige Windows-EXE im SNIPZ Launcher mitgeliefert. Das Spiel läuft nicht in einem Browser und verwendet kein WebGL.
 
-## Ziel
-- Third-person Open-World-Stadt mit Straßen, Wohnvierteln, Industriegebiet und Innenstadt
-- Start mit einem einfachen Auto; weiterer Fuhrpark über einen Auto-Shop
-- Arcade-Fahrphysik mit Handbremse, kontrollierbarem Driften und Kamerawechsel
-- Cockpit-Ansicht mit Lenkrad- und Arm-Animationen
-- Banking-/Handy-Menü, Geldsystem und Missionen
-- NPC-Verkehr und Fußgänger
-- Optisches Fahrzeug-Schadensmodell und Reparatur
-- Ladebildschirm und Speichersystem
+## Aktueller 3D-Prototyp
 
-## Projektstatus
-Ein erster spielbarer 3D-Drift-Prototyp liegt jetzt in `game.html`. Er nutzt Three.js über ein CDN und benötigt beim Start eine Internetverbindung. Es ist ein Browser-Prototyp, noch kein nativer Windows-Build. Die Darstellung, Fahrzeugmodelle und KI sind einfache Platzhalter und müssen weiter ausgebaut und im Browser getestet werden.
+- Prozedural aufgebaute nächtliche Stadt mit Straßengitter, Gebäuden, beleuchteten Fenstern und Straßenlaternen
+- Third-person-Verfolgerkamera mit umschaltbarer Entfernung
+- Arcade-Fahrzeugsteuerung mit Handbremse und Drift-Modus
+- Mehrere Fahrzeug-Farb-/Modellvarianten über die Garage-Taste
+- Verkehrsdarstellung und Stadtrundfahrt mit Checkpoints
+- Native Windows-Ausgabe mit Godot 4.5.1
 
-## Starten
-1. `game.html` herunterladen oder im Browser öffnen.
-2. Für die 3D-Bibliothek Three.js ist eine Internetverbindung erforderlich.
-3. Steuerung: WASD/Pfeiltasten fahren, Leertaste Handbremse, G Garage, N Neon, R Reset, C Kamera.
+## Steuerung
 
-## Nächste Schritte
-1. Projekt in Module aufteilen und eigene Modelle/Audio/Assets ergänzen.
-2. Fahrphysik und Drift-System stabilisieren.
-3. Stadt in befahrbare Bezirke aufteilen und Weltgrenzen/Streaming ergänzen.
-4. Shop, Bank, Missionen, Speichern und UI integrieren.
-5. NPC-Verkehr, Fußgänger und Schadensdarstellung ergänzen.
-6. Windows-Desktop-Build erstellen und testen.
+- WASD oder Pfeiltasten: fahren und lenken
+- Leertaste: Handbremse / Drift
+- G: Fahrzeug wechseln
+- C: Kamera-Abstand wechseln
+- R: Fahrzeug zurücksetzen
 
-## Hinweis
-Der Look soll an klassische Open-World-Spiele der frühen 2000er erinnern, aber Frankfurt Life verwendet eigene Namen, Karten, Modelle und Inhalte.
+## Bauen
+
+Das native Spielprojekt liegt in `game-native/`. Der Windows-Workflow exportiert daraus `Frankfurt Life Game.exe` und bündelt diese mit den Spieldaten im einzigen Installer `SNIPZ-Launcher-Setup.exe`.
+
+Der aktuelle Stand ist ein spielbarer 3D-Prototyp mit prozeduralen Platzhalter-Assets. Hochwertige Fahrzeugmodelle, echte Frankfurter Gebäude/Umgebung, Fußgänger, Missionen, Sounds und ein umfangreiches Speichersystem sind noch weitere Entwicklungsarbeit.
