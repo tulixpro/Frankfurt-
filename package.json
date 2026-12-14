@@ -8,9 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dist:launcher": "electron-builder --win nsis --x64 --publish never",
-    "dist:game": "electron-builder --config game-builder.json --win nsis --x64 --publish never",
-    "dist": "npm run dist:game:dir && npm run dist:launcher",
-    "dist:game:dir": "electron-builder --config game-builder.json --win --x64 --dir --publish never"
+    "dist": "npm run dist:launcher"
   },
   "devDependencies": {
     "electron": "45.7.0",
