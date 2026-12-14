@@ -142,21 +142,16 @@ func _build_city() -> void:
 	_add_street_lights()
 
 func _add_windows(x: float, z: float, width: float, depth: float, height: float) -> void:
-	var rows := int(height / 4.5)
-	var columns := int(width / 3.8)
+	var rows := mini(int(height / 10.0), 5)
 	for row in range(rows):
-		for column in range(columns):
-			if rng.randf() < 0.35:
-				continue
-			var window_color := Color("#6a9ab8") if rng.randf() > 0.25 else Color("#e4bd70")
-			var wx := x - width * 0.5 + 2.0 + float(column) * 3.8
-			var wy := 2.5 + float(row) * 4.3
-			_add_box(self, Vector3(1.05, 1.45, 0.08), Vector3(wx, wy, z - depth * 0.5 - 0.06), window_color)
-			_add_box(self, Vector3(0.08, 1.45, 1.05), Vector3(x + width * 0.5 + 0.06, wy, z - depth * 0.5 + 2.0 + float(column) * 3.8), window_color)
+		var window_color := Color("#6a9ab8") if rng.randf() > 0.25 else Color("#e4bd70")
+		var wy := 3.2 + float(row) * 9.0
+		_add_box(self, Vector3(width * 0.68, 0.24, 0.08), Vector3(x, wy, z - depth * 0.5 - 0.06), window_color)
+		_add_box(self, Vector3(0.08, 0.24, depth * 0.68), Vector3(x + width * 0.5 + 0.06, wy, z), window_color)
 
 func _add_street_lights() -> void:
-	for i in range(-CITY_RANGE, CITY_RANGE + 1):
-		for j in range(-CITY_RANGE, CITY_RANGE + 1):
+	for i in range(-CITY_RANGE, CITY_RANGE + 1, 2):
+		for j in range(-CITY_RANGE, CITY_RANGE + 1, 2):
 			var px := float(i) * GRID + ROAD * 0.72
 			var pz := float(j) * GRID + ROAD * 0.72
 			_add_box(self, Vector3(0.24, 7.5, 0.24), Vector3(px, 3.75, pz), Color("#596b7d"))
