@@ -252,7 +252,7 @@ func _build_traffic() -> void:
 	for i in range(8):
 		var traffic_car := Node3D.new()
 		add_child(traffic_car)
-		var color := [Color("#d54e58"), Color("#e3e7ed"), Color("#d5a34d"), Color("#6d8ca7")][i % 4]
+		var color: Color = [Color("#d54e58"), Color("#e3e7ed"), Color("#d5a34d"), Color("#6d8ca7")][i % 4]
 		_add_box(traffic_car, Vector3(1.8, 0.55, 3.6), Vector3(0, 0.5, 0), color)
 		_add_box(traffic_car, Vector3(1.4, 0.45, 1.6), Vector3(0, 0.98, -0.1), Color("#182b3a"))
 		traffic_car.position = Vector3(-9.0 + float(i) * 2.5, 0.0, -320.0 + float(i) * 80.0)
@@ -294,7 +294,7 @@ func _physics_process(delta: float) -> void:
 		speed = move_toward(speed, 0.0, (12.0 if handbrake else 5.0) * delta)
 
 	var grip_factor := 1.45 if handbrake else 1.0
-	var steering_strength := clamp(abs(speed) / 8.0, 0.0, 1.0)
+	var steering_strength: float = clampf(absf(speed) / 8.0, 0.0, 1.0)
 	if abs(speed) > 0.5:
 		player.rotate_y(-steer * 1.55 * grip_factor * steering_strength * delta * (1.0 if speed >= 0.0 else -1.0))
 
