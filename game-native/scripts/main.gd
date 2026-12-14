@@ -8,6 +8,9 @@ var rng := RandomNumberGenerator.new()
 var player: CharacterBody3D
 var player_body: MeshInstance3D
 var player_material: StandardMaterial3D
+var player_body_mesh: BoxMesh
+var player_cabin: MeshInstance3D
+var player_cabin_mesh: BoxMesh
 var camera_arm: SpringArm3D
 var hud: Label
 var checkpoint_marker: MeshInstance3D
@@ -25,7 +28,9 @@ var previous_g := false
 var previous_r := false
 var previous_c := false
 var traffic: Array[Dictionary] = []
-var vehicle_names := ["SUPRA STREET", "BAVARIA M", "SILVIA S15", "ROTARY RX", "V8 STREET"]
+var vehicle_names := ["SUPRA STREET", "BAVARIA M", "SILVIA S15", "ROTARY RX", "V8 STREET", "CITY HATCH", "SKYLINE GT-R", "SPORT SUV"]
+var vehicle_body_sizes := [Vector3(2.0, 0.62, 4.0), Vector3(2.05, 0.66, 4.45), Vector3(1.95, 0.58, 4.15), Vector3(1.98, 0.60, 4.05), Vector3(2.12, 0.72, 4.55), Vector3(1.86, 0.66, 3.55), Vector3(2.02, 0.64, 4.35), Vector3(2.18, 0.88, 4.35)]
+var vehicle_cabin_sizes := [Vector3(1.58, 0.66, 1.95), Vector3(1.62, 0.72, 2.15), Vector3(1.52, 0.62, 1.82), Vector3(1.58, 0.62, 1.9), Vector3(1.68, 0.78, 2.05), Vector3(1.5, 0.66, 1.72), Vector3(1.58, 0.68, 2.0), Vector3(1.72, 0.88, 2.12)]
 var vehicle_colors := [
 	Color("#16b8f5"), Color("#e6e9ef"), Color("#d84b58"),
 	Color("#b0d64c"), Color("#e6a23c")
@@ -178,20 +183,20 @@ func _build_player() -> void:
 
 	player_material = _material(vehicle_colors[vehicle_index])
 	player_body = MeshInstance3D.new()
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(2.0, 0.62, 4.0)
-	player_body.mesh = body_mesh
+	player_body_mesh = BoxMesh.new()
+	player_body_mesh.size = vehicle_body_sizes[vehicle_index]
+	player_body.mesh = player_body_mesh
 	player_body.material_override = player_material
 	player_body.position.y = 0.22
 	player.add_child(player_body)
 
-	var cabin := MeshInstance3D.new()
-	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.58, 0.66, 1.95)
-	cabin.mesh = cabin_mesh
-	cabin.material_override = _material(Color("#132a3c"))
-	cabin.position = Vector3(0, 0.82, -0.12)
-	player.add_child(cabin)
+	player_cabin = MeshInstance3D.new()
+	player_cabin_mesh = BoxMesh.new()
+	player_cabin_mesh.size = vehicle_cabin_sizes[vehicle_index]
+	player_cabin.mesh = player_cabin_mesh
+	player_cabin.material_override = _material(Color("#132a3c"))
+	player_cabin.position = Vector3(0, 0.22 + vehicle_body_sizes[vehicle_index].y * 0.5 + vehicle_cabin_sizes[vehicle_index].y * 0.5 - 0.08, -0.12)
+	player.add_child(player_cabin)
 
 	for side in [-1.0, 1.0]:
 		for axle in [-1.25, 1.25]:
@@ -342,6 +347,12 @@ func _process(delta: float) -> void:
 func _cycle_vehicle() -> void:
 	vehicle_index = (vehicle_index + 1) % vehicle_names.size()
 	player_material.albedo_color = vehicle_colors[vehicle_index]
+	player_body_mesh.size = vehicle_body_sizes[vehicle_index]
+	player_cabin_mesh.size = vehicle_cabin_sizes[vehicle_index]
+	player_cabin.position.y = 0.22 + vehicle_body_sizes[vehicle_index].y * 0.5 + vehicle_cabin_sizes[vehicle_index].y * 0.5 - 0.08
+	player_cabin.position.z = -0.12
+	if hud:
+		hud.text = "FRANKFURT LIFE   |   %s" % vehicle_names[vehicle_index]
 
 func _reset_car() -> void:
 	player.global_position = Vector3(0, 0.9, 8)
