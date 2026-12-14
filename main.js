@@ -83,9 +83,9 @@ ipcMain.handle('snipz:library', async (event) => {
     serverOnline: true,
     installed: true,
     updateAvailable: false,
-    latestVersion: 'CANVAS',
-    installedVersion: 'CANVAS',
-    game: { id: 'frankfurt-life', name: 'Frankfurt Life', subtitle: '2D City Drive · Canvas · Drift', platform: 'Windows x64' }
+    latestVersion: 'NATIVE 3D',
+    installedVersion: 'NATIVE 3D',
+    game: { id: 'frankfurt-life', name: 'Frankfurt Life', subtitle: '3D City Drive · Native Windows · Arcade Drift', platform: 'Windows x64' }
   };
 });
 
