@@ -9,7 +9,8 @@
     "start": "electron .",
     "dist:launcher": "electron-builder --win nsis --x64 --publish never",
     "dist:game": "electron-builder --config game-builder.json --win nsis --x64 --publish never",
-    "dist": "npm run dist:launcher && npm run dist:game"
+    "dist": "npm run dist:game:dir && npm run dist:launcher",
+    "dist:game:dir": "electron-builder --config game-builder.json --win --x64 --dir --publish never"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -44,7 +45,16 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "extraResources": [
+      {
+        "from": "release-game/win-unpacked",
+        "to": "game",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
   },
   "dependencies": {
     "three": "0.160.0"
