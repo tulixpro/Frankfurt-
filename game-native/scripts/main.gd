@@ -120,7 +120,7 @@ func _build_city() -> void:
 		_add_box(self, Vector3(1100, 0.12, ROAD), Vector3(0, 0.015, lane), Color("#303b48"))
 		_add_box(self, Vector3(ROAD, 0.12, 1100), Vector3(lane, 0.02, 0), Color("#303b48"))
 		for mark in range(-45, 46):
-			if mark % 2 == 0:
+			if mark % 4 == 0:
 				_add_box(self, Vector3(8, 0.035, 0.22), Vector3(float(mark) * 12.0, 0.10, lane), Color("#d4d9d8"))
 				_add_box(self, Vector3(0.22, 0.035, 8), Vector3(lane, 0.11, float(mark) * 12.0), Color("#d4d9d8"))
 
@@ -128,7 +128,7 @@ func _build_city() -> void:
 		for z_index in range(-CITY_RANGE, CITY_RANGE):
 			var center_x := (float(x_index) + 0.5) * GRID
 			var center_z := (float(z_index) + 0.5) * GRID
-			var count := rng.randi_range(1, 3)
+			var count := rng.randi_range(1, 2)
 			for building_index in range(count):
 				var width := rng.randf_range(13.0, 24.0)
 				var depth := rng.randf_range(13.0, 24.0)
@@ -142,7 +142,7 @@ func _build_city() -> void:
 	_add_street_lights()
 
 func _add_windows(x: float, z: float, width: float, depth: float, height: float) -> void:
-	var rows := mini(int(height / 10.0), 5)
+	var rows := mini(int(height / 12.0), 4)
 	for row in range(rows):
 		var window_color := Color("#6a9ab8") if rng.randf() > 0.25 else Color("#e4bd70")
 		var wy := 3.2 + float(row) * 9.0
@@ -195,7 +195,7 @@ func _build_player() -> void:
 
 	for side in [-1.0, 1.0]:
 		for axle in [-1.25, 1.25]:
-			var wheel := MeshInstance3D.new()
+				var wheel := MeshInstance3D.new()
 			var wheel_mesh := CylinderMesh.new()
 			wheel_mesh.top_radius = 0.42
 			wheel_mesh.bottom_radius = 0.42
@@ -205,6 +205,16 @@ func _build_player() -> void:
 			wheel.rotation_degrees.z = 90
 			wheel.position = Vector3(side * 1.04, -0.08, axle)
 			player.add_child(wheel)
+
+	for side in [-0.72, 0.72]:
+		var headlight := SpotLight3D.new()
+		headlight.position = Vector3(side, 0.42, -1.92)
+		headlight.light_color = Color("#d9efff")
+		headlight.light_energy = 2.2
+		headlight.spot_range = 42.0
+		headlight.spot_angle = 34.0
+		headlight.shadow_enabled = false
+		player.add_child(headlight)
 
 	var arm := SpringArm3D.new()
 	arm.position = Vector3(0, 3.1, 1.3)
@@ -284,8 +294,12 @@ func _physics_process(delta: float) -> void:
 		player.rotate_y(-steer * 1.55 * grip_factor * steering_strength * delta * (1.0 if speed >= 0.0 else -1.0))
 
 	var forward := -player.global_transform.basis.z
-	player.velocity.x = forward.x * speed
-	player.velocity.z = forward.z * speed
+	var desired_velocity := forward * speed
+	var horizontal_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	var grip := 2.4 if handbrake else 11.0
+	horizontal_velocity = horizontal_velocity.lerp(desired_velocity, clamp(grip * delta, 0.0, 1.0))
+	player.velocity.x = horizontal_velocity.x
+	player.velocity.z = horizontal_velocity.z
 	player.velocity.y -= 25.0 * delta
 	player.move_and_slide()
 
