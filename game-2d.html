@@ -12,7 +12,7 @@ canvas{display:block;width:100%;height:100%;background:#101923}
 button,select,input{font:inherit;color:#fff;background:#15243a;border:1px solid #547092;border-radius:7px;padding:8px}
 button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}
 #help{bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:calc(100% - 20px)}
-#garage,#mission{display:none;position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 28px));background:#07101df5;border:1px solid #39baff99;border-radius:14px;padding:18px;box-shadow:0 20px 70px #000c}
+#garage{display:none;position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 28px));background:#07101df5;border:1px solid #39baff99;border-radius:14px;padding:18px;box-shadow:0 20px 70px #000c}
 .field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #toast{position:fixed;bottom:65px;left:50%;transform:translateX(-50%);background:#07101de8;padding:9px 14px;border-radius:8px;opacity:0;transition:opacity .2s}
 #splash{position:fixed;inset:0;z-index:10;background:#050914;display:grid;place-items:center;transition:opacity .5s}
@@ -21,29 +21,25 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Frankfurt Life 2D Fahrspiel"></canvas>
+<canvas id="game" aria-label="Frankfurt Life City Drive"></canvas>
 <div id="splash"><div class="splash"><small>SNIPZ STUDIOS PRESENT</small><strong>FRANKFURT LIFE</strong><small>2D CITY DRIVE · CANVAS EDITION</small></div></div>
 <div id="hud">
- <div class="panel"><div class="muted">FRANKFURT LIFE · NIGHT RUN</div><div class="big" id="speed">0 km/h</div><div id="carname">SUPRA STREET</div></div>
- <div class="panel"><div class="muted">DRIFT SCORE</div><div class="big" id="score">0</div><div class="muted" id="combo">Fahr los und starte einen Drift.</div></div>
+ <div class="panel"><div class="muted">FRANKFURT LIFE · CITY DRIVE</div><div class="big" id="speed">0 km/h</div><div id="carname">SUPRA STREET</div></div>
+ <div class="panel"><div class="muted">CITY TOUR</div><div class="big" id="score">0 / 5</div><div class="muted" id="routeStatus">Starte eine entspannte Stadtrundfahrt.</div></div>
 </div>
 <div id="right">
  <div class="panel"><b>FAHRZEUG</b><div id="vehicle">Supra Street</div><div class="muted">[G] Garage</div></div>
- <div class="panel"><b>FAHRT</b><div class="muted">[WASD] Fahren · [SPACE] Handbremse</div><div class="muted">[E] Drift-Challenge · [R] Reset</div><div style="margin-top:8px"><button id="garageBtn">Garage öffnen</button></div><div style="margin-top:6px"><button id="missionBtn">Challenge starten</button></div></div>
+ <div class="panel"><b>STADTRUNDFAHRT</b><div class="muted">[WASD] Fahren & Lenken</div><div class="muted">[R] Zurücksetzen</div><div style="margin-top:8px"><button id="garageBtn">Garage öffnen</button></div><div style="margin-top:6px"><button id="routeBtn">Tour starten</button></div></div>
 </div>
-<div id="help" class="panel muted">WASD: fahren & lenken · LEERTASTE: driften · G: Garage · E: Challenge · R: Reset</div>
+<div id="help" class="panel muted">WASD: fahren & lenken · G: Garage · R: Fahrzeug zurücksetzen · Fahre zu den blauen Lichtpunkten</div>
 <div id="garage">
- <h2>Drift-Garage</h2>
+ <h2>Fahrzeug-Garage</h2>
  <div class="field"><label for="car">Fahrzeug</label><select id="car">
- <option value="supra">Supra Street</option><option value="bmw">Bavaria M Coupe</option><option value="silvia">Silvia S15</option><option value="rx7">Rotary RX</option><option value="mustang">V8 Drift</option><option value="350z">Nissan Z</option><option value="e46">E46 M Drift</option><option value="gt86">GT86</option><option value="rx8">Rotary RX-8</option><option value="lancer">Rally Evo</option><option value="challenger">Muscle SRT</option><option value="m4">M4 Drift</option><option value="e30">Bavaria E30</option><option value="e36">Bavaria E36</option><option value="e92">Bavaria E92</option><option value="g80">Bavaria G80</option><option value="m5">Bavaria M5</option>
+ <option value="supra">Supra Street</option><option value="bmw">Bavaria M Coupe</option><option value="silvia">Silvia S15</option><option value="rx7">Rotary RX</option><option value="mustang">V8 Street</option><option value="350z">Nissan Z</option><option value="e46">E46 M</option><option value="gt86">GT86</option><option value="rx8">Rotary RX-8</option><option value="lancer">Rally Evo</option><option value="challenger">Muscle SRT</option><option value="m4">M4</option><option value="e30">Bavaria E30</option><option value="e36">Bavaria E36</option><option value="e92">Bavaria E92</option><option value="g80">Bavaria G80</option><option value="m5">Bavaria M5</option>
  </select></div>
  <div class="field"><label for="paint">Lackfarbe</label><input id="paint" type="color" value="#19a9e8"></div>
  <p class="muted">Wähle dein Auto und die Lackfarbe.</p>
  <div class="actions"><button id="apply">Übernehmen</button><button id="close">Weiterfahren</button></div>
-</div>
-<div id="mission">
- <h2>Night Drift Challenge</h2><p id="missionText">Sammle 2.000 Drift-Punkte, bevor die Zeit abläuft.</p>
- <div class="actions"><button id="missionStart">Los geht's</button><button id="missionClose">Schließen</button></div>
 </div>
 <div id="toast"></div>
 <script>
@@ -51,76 +47,59 @@ button{cursor:pointer;background:#245b91}button:hover{background:#3178b7}
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d',{alpha:false});
 if(!ctx){document.body.innerHTML='<p style="padding:24px">2D-Canvas konnte nicht gestartet werden.</p>';return;}
-const cars={supra:'Supra Street',bmw:'Bavaria M Coupe',silvia:'Silvia S15',rx7:'Rotary RX',mustang:'V8 Drift', '350z':'Nissan Z',e46:'E46 M Drift',gt86:'GT86',rx8:'Rotary RX-8',lancer:'Rally Evo',challenger:'Muscle SRT',m4:'M4 Drift',e30:'Bavaria E30',e36:'Bavaria E36',e92:'Bavaria E92',g80:'Bavaria G80',m5:'Bavaria M5'};
-const colors=['#19a9e8','#e44b58','#e8e8ed','#d5a12b','#7b6de0','#44c78a'];
+const cars={supra:'Supra Street',bmw:'Bavaria M Coupe',silvia:'Silvia S15',rx7:'Rotary RX',mustang:'V8 Street','350z':'Nissan Z',e46:'E46 M',gt86:'GT86',rx8:'Rotary RX-8',lancer:'Rally Evo',challenger:'Muscle SRT',m4:'M4',e30:'Bavaria E30',e36:'Bavaria E36',e92:'Bavaria E92',g80:'Bavaria G80',m5:'Bavaria M5'};
+const palette=['#19a9e8','#e44b58','#e8e8ed','#d5a12b','#7b6de0','#44c78a'];
 let W=innerWidth,H=innerHeight,dpr=1;
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
-const world={road:420,block:560,grid:980};
-const player={x:0,y:0,a:-Math.PI/2,v:0,side:0,color:'#19a9e8'};
-let selected='supra',score=0,drift=0,keys={},last=performance.now(),toastTimer=0,mission=false,missionScore=0,missionTime=75;
-const traffic=Array.from({length:18},(_,i)=>({x:(i%3-1)*world.grid+(Math.random()-.5)*150,y:(Math.floor(i/3)-3)*world.grid+Math.random()*800,a:Math.random()<.5?0:Math.PI,v:1.1+Math.random()*1.4,color:colors[i%colors.length]}));
-function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1800)}
-function openGarage(){ $('garage').style.display='block';}
-function closeGarage(){ $('garage').style.display='none';}
-$('garageBtn').onclick=openGarage;$('close').onclick=closeGarage;$('car').onchange=e=>{selected=e.target.value};
-$('apply').onclick=()=>{player.color=$('paint').value;$('vehicle').textContent=cars[selected];$('carname').textContent=cars[selected].toUpperCase();closeGarage();toast(cars[selected]+' ausgewählt');};
-function openMission(){$('mission').style.display='block';}
-$('missionBtn').onclick=openMission;$('missionClose').onclick=()=>{$('mission').style.display='none'};
-$('missionStart').onclick=()=>{mission=true;missionScore=0;missionTime=75;$('mission').style.display='none';toast('Challenge gestartet: 2.000 Punkte in 75 Sekunden!')};
-function reset(){player.x=0;player.y=0;player.a=-Math.PI/2;player.v=0;player.side=0;toast('Fahrzeug zurückgesetzt')}
-function keyDown(e){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()]=true;if(e.repeat)return;if(e.key.toLowerCase()==='g')openGarage();if(e.key.toLowerCase()==='e')openMission();if(e.key.toLowerCase()==='r')reset();if(e.key==='Escape'){closeGarage();$('mission').style.display='none'}}
+const grid=760,road=250,block=grid-road;
+const player={x:0,y:0,a:-Math.PI/2,v:0,color:'#19a9e8'};
+let selected='supra',keys={},last=performance.now(),toastTimer=0,routeActive=false,routeCount=0;
+const routePoints=[{x:0,y:-440},{x:760,y:-440},{x:760,y:320},{x:0,y:320},{x:-760,y:-440}];
+let routeIndex=0;
+const traffic=Array.from({length:12},(_,i)=>({x:(i%3-1)*grid+(Math.random()-.5)*100,y:(Math.floor(i/3)-1)*grid+Math.random()*600,a:Math.random()<.5?0:Math.PI,v:.7+Math.random()*.7,color:palette[i%palette.length]}));
+function toast(message){$('toast').textContent=message;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1800)}
+function openGarage(){$('garage').style.display='block'}function closeGarage(){$('garage').style.display='none'}
+$('garageBtn').onclick=openGarage;$('close').onclick=closeGarage;$('car').onchange=e=>selected=e.target.value;
+$('apply').onclick=()=>{player.color=$('paint').value;$('vehicle').textContent=cars[selected];$('carname').textContent=cars[selected].toUpperCase();closeGarage();toast(cars[selected]+' ausgewählt')};
+$('routeBtn').onclick=()=>{routeActive=true;routeCount=0;routeIndex=0;$('score').textContent='0 / 5';$('routeStatus').textContent='Folge den blauen Lichtpunkten durch die Stadt.';toast('Stadtrundfahrt gestartet')};
+function reset(){player.x=0;player.y=0;player.a=-Math.PI/2;player.v=0;toast('Fahrzeug zurückgesetzt')}
+function keyDown(e){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()]=true;if(e.repeat)return;if(e.key.toLowerCase()==='g')openGarage();if(e.key.toLowerCase()==='r')reset();if(e.key==='Escape')closeGarage()}
 function keyUp(e){keys[e.key.toLowerCase()]=false}
 addEventListener('keydown',keyDown);addEventListener('keyup',keyUp);
 function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawCar(x,y,a,color,scale=1,isPlayer=false){
  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(scale,scale);
- ctx.fillStyle='#0009';roundedRect(-17,-9,40,24,5);
- ctx.fillStyle=color;roundedRect(-20,-10,40,20,5);
- ctx.fillStyle='#091522';roundedRect(-9,-8,17,16,3);
- ctx.fillStyle='#a8dfff';ctx.fillRect(11,-7,5,4);ctx.fillRect(11,3,5,4);
- ctx.fillStyle='#ff394d';ctx.fillRect(-19,-7,3,4);ctx.fillRect(-19,3,3,4);
- ctx.fillStyle='#111';ctx.fillRect(-13,-13,8,4);ctx.fillRect(7,-13,8,4);ctx.fillRect(-13,9,8,4);ctx.fillRect(7,9,8,4);
- if(isPlayer){ctx.strokeStyle='#b8edff';ctx.lineWidth=1.5;ctx.strokeRect(-21,-11,42,22)}
- ctx.restore();
+ ctx.fillStyle='#0009';roundedRect(-17,-9,40,24,5);ctx.fillStyle=color;roundedRect(-20,-10,40,20,5);
+ ctx.fillStyle='#091522';roundedRect(-9,-8,17,16,3);ctx.fillStyle='#a8dfff';ctx.fillRect(11,-7,5,4);ctx.fillRect(11,3,5,4);
+ ctx.fillStyle='#ff394d';ctx.fillRect(-19,-7,3,4);ctx.fillRect(-19,3,3,4);ctx.fillStyle='#111';
+ ctx.fillRect(-13,-13,8,4);ctx.fillRect(7,-13,8,4);ctx.fillRect(-13,9,8,4);ctx.fillRect(7,9,8,4);
+ if(isPlayer){ctx.strokeStyle='#b8edff';ctx.lineWidth=1.5;ctx.strokeRect(-21,-11,42,22)}ctx.restore();
 }
 function drawWorld(){
- const camX=player.x,camY=player.y;
+ const cx=player.x,cy=player.y,sx=x=>x-cx+W/2,sy=y=>y-cy+H/2;
  ctx.fillStyle='#101923';ctx.fillRect(0,0,W,H);
- const left=camX-W/2- world.grid, right=camX+W/2+world.grid, top=camY-H/2-world.grid,bottom=camY+H/2+world.grid;
- const sx=x=>x-camX+W/2, sy=y=>y-camY+H/2;
- const gx0=Math.floor(left/world.grid),gx1=Math.ceil(right/world.grid),gy0=Math.floor(top/world.grid),gy1=Math.ceil(bottom/world.grid);
- for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){
-  const bx=gx*world.grid,by=gy*world.grid;
-  ctx.fillStyle='#172633';ctx.fillRect(sx(bx+world.road/2+12),sy(by+world.road/2+12),world.block,world.block);
-  ctx.fillStyle='#1c2b38';ctx.fillRect(sx(bx+world.road/2+36),sy(by+world.road/2+36),world.block-48,world.block-48);
-  for(let n=0;n<6;n++){const px=sx(bx+world.road/2+65+(n%3)*145),py=sy(by+world.road/2+75+Math.floor(n/3)*205);ctx.fillStyle=n%2?'#263b4a':'#304252';ctx.fillRect(px,py,85,110);ctx.fillStyle='#f7c77b22';for(let wy=0;wy<4;wy++)for(let wx=0;wx<3;wx++)ctx.fillRect(px+10+wx*23,py+12+wy*22,8,10)}
-  ctx.fillStyle='#26313d';ctx.fillRect(sx(bx-world.road/2),sy(by-world.road/2),world.road,world.grid+world.road);
-  ctx.fillRect(sx(bx-world.road/2),sy(by-world.road/2),world.grid+world.road,world.road);
-  ctx.strokeStyle='#d5e5ed77';ctx.lineWidth=2;ctx.setLineDash([22,22]);ctx.beginPath();ctx.moveTo(sx(bx),sy(by-world.road/2));ctx.lineTo(sx(bx),sy(by+world.grid+world.road/2));ctx.moveTo(sx(bx-world.road/2),sy(by));ctx.lineTo(sx(bx+world.grid+world.road/2),sy(by));ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle='#e7eef033';for(let k=0;k<8;k++){ctx.fillRect(sx(bx-world.road/2+12+k*13),sy(by+world.road/2+18),7,3);ctx.fillRect(sx(bx+world.road/2+18),sy(by-world.road/2+12+k*13),3,7)}
+ const minX=Math.floor((cx-W/2-grid)/grid),maxX=Math.ceil((cx+W/2+grid)/grid),minY=Math.floor((cy-H/2-grid)/grid),maxY=Math.ceil((cy+H/2+grid)/grid);
+ for(let gx=minX;gx<=maxX;gx++)for(let gy=minY;gy<=maxY;gy++){
+  const bx=gx*grid,by=gy*grid;
+  ctx.fillStyle='#1b2b38';ctx.fillRect(sx(bx+road/2+12),sy(by+road/2+12),block-24,block-24);
+  ctx.fillStyle='#304252';
+  for(let n=0;n<6;n++){const px=sx(bx+road/2+45+(n%3)*145),py=sy(by+road/2+50+Math.floor(n/3)*180);ctx.fillRect(px,py,90,110)}
+  ctx.fillStyle='#26313d';ctx.fillRect(sx(bx-road/2),sy(by-road/2),road,grid+road);ctx.fillRect(sx(bx-road/2),sy(by-road/2),grid+road,road);
+  ctx.strokeStyle='#d5e5ed77';ctx.lineWidth=2;ctx.setLineDash([22,22]);ctx.beginPath();ctx.moveTo(sx(bx),sy(by-road/2));ctx.lineTo(sx(bx),sy(by+grid+road/2));ctx.moveTo(sx(bx-road/2),sy(by));ctx.lineTo(sx(bx+grid+road/2),sy(by));ctx.stroke();ctx.setLineDash([]);
  }
- }
- // city glow
- const grad=ctx.createRadialGradient(W/2,H/2,30,W/2,H/2,Math.max(W,H)*.65);grad.addColorStop(0,'#1c5d8a12');grad.addColorStop(1,'#02060bc9');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- for(const t of traffic){let dx=t.x-camX,dy=t.y-camY;if(Math.abs(dx)<W/2+40&&Math.abs(dy)<H/2+40)drawCar(sx(t.x),sy(t.y),t.a,t.color,.78)}
+ if(routeActive&&routeIndex<routePoints.length){const p=routePoints[routeIndex],px=sx(p.x),py=sy(p.y);ctx.beginPath();ctx.arc(px,py,18,0,Math.PI*2);ctx.fillStyle='#39c9ff33';ctx.fill();ctx.strokeStyle='#63dcff';ctx.lineWidth=4;ctx.stroke();ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fillStyle='#d9f8ff';ctx.fill()}
+ for(const t of traffic){const dx=t.x-cx,dy=t.y-cy;if(Math.abs(dx)<W/2+40&&Math.abs(dy)<H/2+40)drawCar(sx(t.x),sy(t.y),t.a,t.color,.78)}
  drawCar(W/2,H/2,player.a,player.color,1.08,true);
 }
 function update(dt){
- const accel=(keys.w||keys.arrowup)?1:0,brake=(keys.s||keys.arrowdown)?1:0,steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0),hand=!!keys[' '];
- player.v+=accel*8*dt;player.v-=brake*11*dt;player.v*=Math.pow(.985,dt*60);player.v=Math.max(-8,Math.min(34,player.v));
- const speedFactor=Math.min(1,Math.abs(player.v)/8);
- player.a+=steer*speedFactor*(hand?2.8:1.9)*dt*(player.v>=0?1:-1);
- const slip=hand&&Math.abs(player.v)>7&&!!steer;
- player.side+=(slip?steer*player.v*.85-player.side*1.1:-player.side*3.5)*dt;
- player.x+=Math.cos(player.a)*player.v*dt-Math.sin(player.a)*player.side*dt;
- player.y+=Math.sin(player.a)*player.v*dt+Math.cos(player.a)*player.side*dt;
- if(slip){const points=Math.round(Math.abs(player.v)*Math.abs(steer)*dt*18);score+=points;drift+=points;if(mission)missionScore+=points;$('combo').textContent='DRIFT AKTIV · +'+points+' PUNKTE';}
- else if(drift>0){$('combo').textContent='Drift beendet · '+drift+' Punkte';drift=0;}
- for(const t of traffic){t.x+=Math.cos(t.a)*t.v*dt;t.y+=Math.sin(t.a)*t.v*dt;if(Math.hypot(t.x-player.x,t.y-player.y)>2200){t.x=player.x+(Math.random()-.5)*1500;t.y=player.y+(Math.random()-.5)*1500}}
- if(mission){missionTime-=dt;if(missionScore>=2000){mission=false;toast('Challenge geschafft! +2.000 Zielpunkte');}else if(missionTime<=0){mission=false;toast('Challenge beendet · '+missionScore+' Punkte');}}
- $('speed').textContent=Math.round(Math.abs(player.v)*7)+' km/h';$('score').textContent=score.toLocaleString('de-DE');
- if(mission)$('missionText').textContent='Punkte: '+missionScore.toLocaleString('de-DE')+' / 2.000 · Zeit: '+Math.ceil(missionTime)+' s';
+ const accel=(keys.w||keys.arrowup)?1:0,brake=(keys.s||keys.arrowdown)?1:0,steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);
+ player.v+=accel*4*dt;player.v-=brake*7*dt;player.v*=Math.pow(.988,dt*60);player.v=Math.max(-2,Math.min(7,player.v));
+ player.a+=steer*Math.min(1,Math.abs(player.v)/2)*1.45*dt*(player.v>=0?1:-1);
+ player.x+=Math.cos(player.a)*player.v*dt;player.y+=Math.sin(player.a)*player.v*dt;
+ for(const t of traffic){t.x+=Math.cos(t.a)*t.v*dt;t.y+=Math.sin(t.a)*t.v*dt;if(Math.hypot(t.x-player.x,t.y-player.y)>1800){t.x=player.x+(Math.random()-.5)*1200;t.y=player.y+(Math.random()-.5)*1200}}
+ if(routeActive&&routeIndex<routePoints.length){const p=routePoints[routeIndex];if(Math.hypot(player.x-p.x,player.y-p.y)<48){routeCount++;routeIndex++;$('score').textContent=routeCount+' / 5';if(routeCount===5){routeActive=false;$('routeStatus').textContent='Stadtrundfahrt abgeschlossen. Gut gefahren!';toast('Stadtrundfahrt abgeschlossen!')}else{$('routeStatus').textContent='Checkpoint '+routeCount+' erreicht · Weiter zum nächsten Lichtpunkt';toast('Checkpoint '+routeCount+' / 5 erreicht')}}}
+ $('speed').textContent=Math.round(Math.abs(player.v)*7)+' km/h';
 }
 function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);drawWorld();requestAnimationFrame(frame)}
 setTimeout(()=>$('splash').classList.add('hide'),1400);
