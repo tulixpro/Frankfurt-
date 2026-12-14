@@ -39,12 +39,12 @@ jobs:
           $base = "https://github.com/godotengine/godot/releases/download/$release"
           $godotZip = "$env:RUNNER_TEMP/godot-console.zip"
           $templatesZip = "$env:RUNNER_TEMP/godot-templates.tpz"
-          Invoke-WebRequest ($base + "/Godot_v" + $release + "_win64_console.exe.zip") -OutFile $godotZip
+          Invoke-WebRequest ($base + "/Godot_v" + $release + "_win64.exe.zip") -OutFile $godotZip
           Invoke-WebRequest ($base + "/Godot_v" + $release + "_export_templates.tpz") -OutFile $templatesZip
           $godotDir = "$env:RUNNER_TEMP/godot"
           New-Item -ItemType Directory -Force -Path $godotDir | Out-Null
           Expand-Archive $godotZip -DestinationPath $godotDir -Force
-          $godot = Get-ChildItem $godotDir -Filter "*console.exe" | Select-Object -First 1
+          $godot = Get-ChildItem $godotDir -Filter "*.exe" | Select-Object -First 1
           if (-not $godot) { throw "Godot console executable not found" }
           $templateUnpack = "$env:RUNNER_TEMP/godot-template-unpack"
           Expand-Archive $templatesZip -DestinationPath $templateUnpack -Force
