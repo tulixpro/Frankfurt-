@@ -195,7 +195,7 @@ func _build_player() -> void:
 
 	for side in [-1.0, 1.0]:
 		for axle in [-1.25, 1.25]:
-				var wheel := MeshInstance3D.new()
+			var wheel := MeshInstance3D.new()
 			var wheel_mesh := CylinderMesh.new()
 			wheel_mesh.top_radius = 0.42
 			wheel_mesh.bottom_radius = 0.42
