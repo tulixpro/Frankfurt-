@@ -15,7 +15,7 @@ function startLocalServer() {
       let pathname;
       try { pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname); }
       catch { res.writeHead(400).end('Bad request'); return; }
-      const relative = pathname === '/' ? 'launcher.html' : pathname.replace(/^\\/+/, '');
+      const relative = pathname === '/' ? 'launcher.html' : pathname.slice(1);
       const file = path.resolve(root, relative);
       if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end('Forbidden'); return; }
       fs.readFile(file, (err, data) => {
