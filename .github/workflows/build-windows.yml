@@ -38,7 +38,7 @@ jobs:
           $release = "$version-stable"
           $base = "https://github.com/godotengine/godot/releases/download/$release"
           $godotZip = "$env:RUNNER_TEMP/godot-console.zip"
-          $templatesZip = "$env:RUNNER_TEMP/godot-templates.tpz"
+          $templatesZip = "$env:RUNNER_TEMP/godot-templates.zip"
           Invoke-WebRequest ($base + "/Godot_v" + $release + "_win64.exe.zip") -OutFile $godotZip
           Invoke-WebRequest ($base + "/Godot_v" + $release + "_export_templates.tpz") -OutFile $templatesZip
           $godotDir = "$env:RUNNER_TEMP/godot"
