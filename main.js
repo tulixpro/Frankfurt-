@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const http = require('node:http');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -8,6 +9,36 @@ const root = __dirname;
 const modsDirectory = () => path.join(app.getPath('appData'), 'SNIPZ', 'mods');
 const GAME_EXE_NAME = 'Frankfurt Life Game.exe';
 let server;
+
+async function verifyGameIntegrity() {
+  const gamePath = app.isPackaged
+    ? path.join(process.resourcesPath, 'game', GAME_EXE_NAME)
+    : path.join(root, 'release-game', 'win-unpacked', GAME_EXE_NAME);
+  const manifestPath = path.join(app.getAppPath(), 'integrity.json');
+  let manifest;
+  try {
+    manifest = JSON.parse(await fs.promises.readFile(manifestPath, 'utf8'));
+  } catch {
+    return { ok: false, reason: 'SNIPZ Shield: Integritätsmanifest fehlt oder ist ungültig.' };
+  }
+  if (!manifest || manifest.algorithm !== 'sha256' || typeof manifest.gameSha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/i.test(manifest.gameSha256)) {
+    return { ok: false, reason: 'SNIPZ Shield: Integritätsmanifest ist fehlerhaft.' };
+  }
+  let actual;
+  try {
+    const bytes = await fs.promises.readFile(gamePath);
+    actual = crypto.createHash('sha256').update(bytes).digest('hex');
+  } catch {
+    return { ok: false, reason: 'SNIPZ Shield: Spieldatei fehlt oder kann nicht gelesen werden.' };
+  }
+  const expectedBuffer = Buffer.from(manifest.gameSha256.toLowerCase(), 'hex');
+  const actualBuffer = Buffer.from(actual, 'hex');
+  if (!crypto.timingSafeEqual(expectedBuffer, actualBuffer)) {
+    return { ok: false, reason: 'SNIPZ Shield: Spieldatei wurde verändert. Spielstart blockiert.' };
+  }
+  return { ok: true, reason: 'SNIPZ Shield aktiv · Spieldatei unverändert.' };
+}
 
 function startLocalServer() {
   return new Promise((resolve, reject) => {
@@ -89,12 +120,18 @@ ipcMain.handle('snipz:library', async (event) => {
   };
 });
 
+ipcMain.handle('snipz:security-status', async (event) => {
+  if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
+  return verifyGameIntegrity();
+});
+
 ipcMain.handle('snipz:play-game', async (event) => {
   if (!isTrustedLauncher(event)) throw new Error('Untrusted IPC sender');
   const gamePath = app.isPackaged
     ? path.join(process.resourcesPath, 'game', GAME_EXE_NAME)
     : path.join(root, 'release-game', 'win-unpacked', GAME_EXE_NAME);
-  if (!fs.existsSync(gamePath)) throw new Error('Die Spieldateien fehlen. Bitte den aktuellen SNIPZ-Launcher installieren.');
+  const integrity = await verifyGameIntegrity();
+  if (!integrity.ok) throw new Error(integrity.reason);
   const child = spawn(gamePath, [], { detached: true, stdio: 'ignore', windowsHide: false });
   await new Promise((resolve, reject) => {
     child.once('error', reject);
