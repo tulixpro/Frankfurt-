@@ -5,13 +5,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'game-2d.html'
-      - 'game-main.js'
+      - 'game-native/**'
       - 'launcher.html'
       - 'main.js'
       - 'preload.js'
       - 'package.json'
-      - 'game-builder.json'
       - '.github/workflows/build-windows.yml'
 
 permissions:
@@ -31,13 +29,43 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
+      - name: Install launcher dependencies
         run: npm install --no-audit --no-fund
-      - name: Check dependency advisories (report only)
-        run: npm audit --audit-level=high
-        continue-on-error: true
-      - name: Build game executable (bundled into launcher)
-        run: npm run dist:game:dir
+      - name: Download Godot 4.5.1 and Windows export templates
+        shell: pwsh
+        run: |
+          $version = "4.5.1"
+          $release = "$version-stable"
+          $base = "https://github.com/godotengine/godot/releases/download/$release"
+          $godotZip = "$env:RUNNER_TEMP/godot-console.zip"
+          $templatesZip = "$env:RUNNER_TEMP/godot-templates.tpz"
+          Invoke-WebRequest ($base + "/Godot_v" + $release + "_win64_console.exe.zip") -OutFile $godotZip
+          Invoke-WebRequest ($base + "/Godot_v" + $release + "_export_templates.tpz") -OutFile $templatesZip
+          $godotDir = "$env:RUNNER_TEMP/godot"
+          New-Item -ItemType Directory -Force -Path $godotDir | Out-Null
+          Expand-Archive $godotZip -DestinationPath $godotDir -Force
+          $godot = Get-ChildItem $godotDir -Filter "*console.exe" | Select-Object -First 1
+          if (-not $godot) { throw "Godot console executable not found" }
+          $templateUnpack = "$env:RUNNER_TEMP/godot-template-unpack"
+          Expand-Archive $templatesZip -DestinationPath $templateUnpack -Force
+          $templateSource = Join-Path $templateUnpack "templates"
+          if (-not (Test-Path $templateSource)) { $templateSource = $templateUnpack }
+          $templateTarget = "$env:APPDATA/Godot/export_templates/$version.stable"
+          New-Item -ItemType Directory -Force -Path $templateTarget | Out-Null
+          Copy-Item "$templateSource/*" $templateTarget -Recurse -Force
+          if (-not (Test-Path "$templateTarget/windows_release_x86_64.exe")) {
+            throw "Godot Windows export template was not installed correctly"
+          }
+          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Validate and export native 3D Windows game
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "release-game/win-unpacked" | Out-Null
+          & $env:GODOT_EXE --headless --path game-native --editor --quit
+          if ($LASTEXITCODE -ne 0) { throw "Godot project validation/import failed" }
+          & $env:GODOT_EXE --headless --path game-native --export-release "Windows Desktop" "release-game/win-unpacked/Frankfurt Life Game.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Native Windows 3D game export failed" }
+          if (-not (Test-Path "release-game/win-unpacked/Frankfurt Life Game.exe")) { throw "Native game executable missing" }
       - name: Build the only installer - SNIPZ Launcher
         run: npm run dist:launcher
       - name: Name launcher installer and generate checksum
@@ -63,8 +91,9 @@ jobs:
           name: SNIPZ Launcher - Latest
           body: |
             Einziger Windows-Installer: SNIPZ Launcher.
-            Frankfurt Life ist im Launcher enthalten.
-            Spielrenderer: 2D Canvas, WebGL deaktiviert.
+            Frankfurt Life ist als native 3D-Windows-EXE enthalten.
+            Kein WebGL und keine Browser-Spielengine.
+            Engine: Godot 4.5.1, Windows Desktop Export.
             Build: ${{ github.sha }}
           files: |
             release-launcher/SNIPZ-Launcher-Setup.exe
